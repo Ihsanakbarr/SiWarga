@@ -1,0 +1,27 @@
+# .NET build output
+**/bin/
+**/obj/
+**/publish/
+TestResults/
+
+# Visual Studio and local editor state
+.vs/
+**/.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+
+# Local tooling and environment files
+/.dotnet-cli-home/
+.env
+.env.*
+**/appsettings.*.local.json
+**/secrets.json
+
+# Generated local data and logs
+*.log
+*.db
+*.sqlite
+*.sqlite3

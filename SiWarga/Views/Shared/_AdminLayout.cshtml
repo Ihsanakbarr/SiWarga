@@ -1,0 +1,145 @@
+@{
+    var dashboardActive = ViewContext.RouteData.Values["action"]?.ToString() == "Dashboard";
+    var aidDataActive = ViewContext.RouteData.Values["action"]?.ToString() == "DataBansos";
+    var inventoryActive = ViewContext.RouteData.Values["action"]?.ToString() == "Inventaris";
+    var navigationItems = new (string Label, string Icon)[]
+    {
+        ("Verifikasi Akun", "user"),
+        ("Data Penduduk", "people"),
+        ("Pelayanan Surat", "document"),
+        ("Buku Kas", "cash"),
+        ("Janji Temu", "calendar"),
+        ("Pengumuman", "announce"),
+        ("Dokumentasi", "photo"),
+        ("Denah RT", "pin"),
+        ("Pengaturan", "settings")
+    };
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | SiWarga</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="resident-dashboard-page admin-dashboard-page">
+    <a class="skip-link" href="#dashboard-content">Lewati ke konten</a>
+    <div class="resident-dashboard admin-dashboard" data-dashboard-shell>
+        <header class="resident-topbar">
+            <button class="resident-brand" type="button" aria-label="SiWarga, opsi keluar" aria-haspopup="dialog" aria-controls="admin-logout-dialog" data-logout-open>
+                <svg class="resident-brand__mark" viewBox="0 0 42 36" aria-hidden="true" focusable="false">
+                    <path d="M2 16 14 5l9 8V6l7-5 10 9v25H2z" fill="currentColor" />
+                    <path d="M13 22h6v7h-6zm12 0h6v7h-6zM8 15h5v4H8zm20-3h5v4h-5z" fill="#fff" />
+                </svg>
+                <span class="resident-brand__name">SiWarga</span>
+            </button>
+
+            <button class="resident-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="admin-sidebar" data-sidebar-toggle>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h14" /></svg>
+            </button>
+
+            <div class="resident-topbar__right">
+                <div class="resident-notifications">
+                    <button class="resident-notification-toggle" type="button" aria-label="Buka notifikasi" aria-expanded="false" aria-controls="admin-notification-panel" data-notification-toggle>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                        <span class="resident-notification-dot" aria-hidden="true"></span>
+                    </button>
+                    <div class="resident-notification-panel" id="admin-notification-panel" role="status" hidden>
+                        <strong>Aktivitas terbaru</strong>
+                        <p>Ada 3 pendaftaran warga yang menunggu verifikasi.</p>
+                    </div>
+                </div>
+                <div class="resident-profile" aria-label="Admin RT, Pengurus">
+                    <span class="resident-profile__avatar admin-profile__avatar" aria-hidden="true">AP</span>
+                    <span class="resident-profile__copy">
+                        <strong>Admin RT</strong>
+                        <span>Pengurus</span>
+                    </span>
+                    <svg class="resident-profile__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" /></svg>
+                </div>
+            </div>
+        </header>
+
+        <div class="resident-dashboard__layout">
+            <button class="resident-sidebar-backdrop" type="button" aria-label="Tutup navigasi" data-sidebar-close hidden></button>
+            <aside class="resident-sidebar admin-sidebar" id="admin-sidebar" aria-label="Navigasi pengurus">
+                <nav class="resident-sidebar__nav">
+                    <a class="resident-sidebar__item @(dashboardActive ? "is-active" : string.Empty)" asp-controller="Pengurus" asp-action="Dashboard" aria-current="@(dashboardActive ? "page" : null)" title="Dashboard">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z" /><path d="M8 21v-7h8v7" /></svg>
+                        <span class="resident-sidebar__label">Dashboard</span>
+                    </a>
+                    @foreach (var item in navigationItems)
+                    {
+                        if (item.Label == "Janji Temu")
+                        {
+                            <a class="resident-sidebar__item @(aidDataActive ? "is-active" : string.Empty)" asp-controller="Pengurus" asp-action="DataBansos" aria-current="@(aidDataActive ? "page" : null)" title="Data Bansos">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21S4 16.3 4 10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11Z" /><path d="M8 13h8m-4-4v8" /></svg>
+                                <span class="resident-sidebar__label">Data Bansos</span>
+                            </a>
+                            <a class="resident-sidebar__item @(inventoryActive ? "is-active" : string.Empty)" asp-controller="Pengurus" asp-action="Inventaris" aria-current="@(inventoryActive ? "page" : null)" title="Inventaris">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8m-9 5v9" /></svg>
+                                <span class="resident-sidebar__label">Inventaris</span>
+                            </a>
+                        }
+                        <span class="resident-sidebar__item" aria-disabled="true" title="@item.Label">
+                            @switch (item.Icon)
+                            {
+                                case "user":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                                    break;
+                                case "people":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20a6 6 0 0 1 12 0m1-5a5 5 0 0 1 5 5" /></svg>
+                                    break;
+                                case "document":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v6h5M9 13h7m-7 4h7" /></svg>
+                                    break;
+                                case "cash":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="10" cy="6" rx="7" ry="3" /><path d="M3 6v5c0 1.7 3 3 7 3 2 0 3.8-.4 5-1m-12-2v5c0 1.7 3 3 7 3m0-3v5m4-5h6v-5h-6a2.5 2.5 0 0 0 0 5Zm0-2.5h.01" /></svg>
+                                    break;
+                                case "aid":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21S4 16.3 4 10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11Z" /><path d="M8 13h8m-4-4v8" /></svg>
+                                    break;
+                                case "box":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8m-9 5v9" /></svg>
+                                    break;
+                                case "calendar":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16m-11 4h2v2H9z" /></svg>
+                                    break;
+                                case "announce":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 18-6v14L3 12zM7 13l2 8h4l-2-7" /></svg>
+                                    break;
+                                case "photo":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18H6z" /><path d="M9 7h6m-3-2v4m-3 6 2-2 2 2 2-2 2 3H9z" /></svg>
+                                    break;
+                                case "pin":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                                    break;
+                                default:
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3" /><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7 7 0 0 0-2.6-1.5L13.5 2h-3L10 5a7 7 0 0 0-2.6 1.5L5 5.5 3 9l2 1.5a7 7 0 0 0 0 3L3 15l2 3.5 2.4-1a7 7 0 0 0 2.6 1.5l.5 3h3l.5-3a7 7 0 0 0 2.6-1.5l2.4 1 2-3.5z" /></svg>
+                                    break;
+                            }
+                            <span class="resident-sidebar__label">@item.Label</span>
+                        </span>
+                    }
+                </nav>
+            </aside>
+
+            <main class="resident-main" id="dashboard-content" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <dialog class="resident-logout-dialog" id="admin-logout-dialog" data-dashboard-logout-dialog aria-labelledby="admin-logout-title" aria-describedby="admin-logout-description">
+        <div class="resident-logout-dialog__content">
+            <h2 id="admin-logout-title">Logout</h2>
+            <p id="admin-logout-description">Keluar dari dashboard pengurus SiWarga?</p>
+            <div class="resident-logout-dialog__actions">
+                <button class="resident-logout-dialog__cancel" type="button" data-logout-cancel>Batal</button>
+                <button class="resident-logout-dialog__confirm" type="button" data-logout-confirm>Logout</button>
+            </div>
+        </div>
+    </dialog>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

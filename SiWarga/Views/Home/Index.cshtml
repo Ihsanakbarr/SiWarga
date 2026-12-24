@@ -1,0 +1,115 @@
+@{
+    ViewData["Title"] = "Beranda";
+}
+
+<section class="welcome-hero" aria-labelledby="welcome-title">
+    <svg class="welcome-hero__art" viewBox="0 0 1440 340" width="1440" height="340" aria-hidden="true" focusable="false">
+        <rect width="1440" height="340" fill="#809f9b" />
+        <path d="M0 188 150 139 270 181 410 130 565 184 710 135 865 190 1045 121 1195 177 1320 132 1440 173v167H0z" fill="#517761" />
+        <path d="m0 235 180-73 148 62 191-81 157 64 190-58 164 67 183-79 227 94v109H0z" fill="#315d45" />
+        <path d="m590 150 138 0 250 190H430z" fill="#8e9684" />
+        <path d="m654 150 24 0 51 190h-42z" fill="#a8ad98" />
+        <path d="M0 252h275v54H0z" fill="#c9bea0" />
+        <path d="m0 252 70-49 79 49z" fill="#877454" />
+        <path d="M1090 230h350v77h-350z" fill="#d4cbb0" />
+        <path d="m1090 230 89-65 100 65z" fill="#8d7557" />
+        <path d="M1128 208h28v34h-28zm88-22h28v36h-28zm96 25h26v34h-26z" fill="#78908a" />
+        <path d="M1175 229h48v78h-48z" fill="#897e65" />
+        <g fill="#174b35">
+            <circle cx="86" cy="166" r="66" /><circle cx="193" cy="191" r="54" />
+            <circle cx="1260" cy="152" r="68" /><circle cx="1370" cy="130" r="72" />
+            <circle cx="1112" cy="171" r="54" /><circle cx="1330" cy="207" r="42" />
+        </g>
+        <g fill="#236342">
+            <circle cx="44" cy="138" r="40" /><circle cx="243" cy="175" r="34" />
+            <circle cx="1195" cy="130" r="34" /><circle cx="1422" cy="154" r="43" />
+        </g>
+        <g fill="#244f39">
+            <circle cx="22" cy="245" r="29" /><circle cx="320" cy="204" r="39" />
+            <circle cx="1060" cy="219" r="30" /><circle cx="1414" cy="228" r="36" />
+        </g>
+    </svg>
+    <div class="welcome-hero__shade" aria-hidden="true"></div>
+    <div class="welcome-hero__content">
+        <p class="welcome-hero__eyebrow">SISTEM INFORMASI PELAYANAN WARGA RT 02</p>
+        <h1 id="welcome-title">Selamat Datang di SiWarga</h1>
+        <p>Informasi, Dokumentasi, dan Denah Wilayah RT 02</p>
+        <a class="button button--primary welcome-hero__button" href="#informasi-publik">
+            Kenali Lingkungan Kita <span aria-hidden="true">→</span>
+        </a>
+    </div>
+</section>
+
+<div class="landing-shell">
+<section class="public-card-grid" id="informasi-publik" aria-label="Informasi publik SiWarga">
+    <article class="public-card" aria-labelledby="announcements-title">
+        <header class="public-card__header">
+            <span class="public-card__symbol public-card__symbol--notice" aria-hidden="true">i</span>
+            <h2 id="announcements-title">Pengumuman</h2>
+        </header>
+        <ul class="announcement-list" id="pengumuman">
+            <li>
+                <span class="announcement-list__symbol" aria-hidden="true">•</span>
+                <div>
+                    <time datetime="2025-07-15">15 Jul 2025</time>
+                    <p>Kerja bakti lingkungan RT 02</p>
+                </div>
+            </li>
+            <li>
+                <span class="announcement-list__symbol" aria-hidden="true">•</span>
+                <div>
+                    <time datetime="2025-07-10">10 Jul 2025</time>
+                    <p>Pengumuman pertemuan warga</p>
+                </div>
+            </li>
+            <li>
+                <span class="announcement-list__symbol" aria-hidden="true">•</span>
+                <div>
+                    <time datetime="2025-07-01">01 Jul 2025</time>
+                    <p>Pemberitahuan perbaikan jalan</p>
+                </div>
+            </li>
+        </ul>
+        <a class="card-link" href="#pengumuman">Lihat Semua Pengumuman <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article class="public-card" aria-labelledby="documentation-title">
+        <header class="public-card__header">
+            <span class="public-card__symbol public-card__symbol--documentation" aria-hidden="true">▦</span>
+            <h2 id="documentation-title">Dokumentasi Kegiatan</h2>
+        </header>
+        <div class="activity-grid" id="dokumentasi" aria-label="Contoh tempat dokumentasi kegiatan">
+            <div class="activity-placeholder" role="img" aria-label="Placeholder foto kegiatan warga">
+                <span class="activity-placeholder__label">Foto kegiatan</span>
+            </div>
+            <div class="activity-placeholder activity-placeholder--warm" role="img" aria-label="Placeholder foto kegiatan warga">
+                <span class="activity-placeholder__label">Foto kegiatan</span>
+            </div>
+            <div class="activity-placeholder activity-placeholder--soft" role="img" aria-label="Placeholder foto kegiatan warga">
+                <span class="activity-placeholder__label">Foto kegiatan</span>
+            </div>
+            <div class="activity-placeholder activity-placeholder--blue" role="img" aria-label="Placeholder foto kegiatan warga">
+                <span class="activity-placeholder__label">Foto kegiatan</span>
+            </div>
+        </div>
+        <a class="card-link" href="#dokumentasi">Lihat Semua Dokumentasi <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article class="public-card public-card--map" aria-labelledby="public-map-title">
+        <header class="public-card__header">
+            <span class="public-card__symbol public-card__symbol--map" aria-hidden="true">⌖</span>
+            <h2 id="public-map-title">Denah Wilayah RT</h2>
+        </header>
+        <a class="public-map-preview" asp-controller="Home" asp-action="Denah" aria-label="Buka denah wilayah RT 02">
+            <img src="~/images/denah-wilayah-rt.png"
+                 alt="Foto denah wilayah RT 02."
+                 width="454"
+                 height="450"
+                 loading="lazy" />
+        </a>
+        <a class="card-link" asp-controller="Home" asp-action="Denah">Lihat Denah Lengkap <span aria-hidden="true">→</span></a>
+    </article>
+</section>
+
+<p class="wireframe-note">Pengumuman pada halaman ini mengikuti contoh isi wireframe. Foto dokumentasi akan ditambahkan setelah asetnya tersedia.</p>
+</div>

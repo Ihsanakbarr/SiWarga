@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Daftar";
+}
+
+<section class="auth-panel auth-panel--register" aria-labelledby="register-title">
+    <h1 id="register-title">Pendaftaran Akun Warga</h1>
+    <p class="auth-panel__intro">Lengkapi data berikut untuk membuat akun. Akun akan aktif setelah diverifikasi oleh admin RT.</p>
+
+    <form class="auth-form" method="post" action="#" data-ui-only-form data-register-form>
+        <div class="form-field">
+            <label for="nik">NIK</label>
+            <input class="form-input"
+                   id="nik"
+                   name="nik"
+                   type="text"
+                   inputmode="numeric"
+                   placeholder="Masukkan NIK"
+                   autocomplete="off"
+                   required />
+        </div>
+        <div class="form-field">
+            <label for="nomor-kk">Nomor KK</label>
+            <input class="form-input"
+                   id="nomor-kk"
+                   name="nomorKk"
+                   type="text"
+                   inputmode="numeric"
+                   placeholder="Masukkan nomor KK"
+                   autocomplete="off"
+                   required />
+        </div>
+        <div class="form-field">
+            <label for="full-name">Nama Lengkap</label>
+            <input class="form-input"
+                   id="full-name"
+                   name="fullName"
+                   type="text"
+                   placeholder="Masukkan nama lengkap"
+                   autocomplete="name"
+                   required />
+        </div>
+        <div class="form-field">
+            <label for="register-username">Username</label>
+            <input class="form-input"
+                   id="register-username"
+                   name="username"
+                   type="text"
+                   placeholder="Buat username"
+                   autocomplete="username"
+                   required />
+        </div>
+        <div class="form-field">
+            <label for="new-password">Kata Sandi</label>
+            <input class="form-input"
+                   id="new-password"
+                   name="password"
+                   type="password"
+                   placeholder="Buat kata sandi"
+                   autocomplete="new-password"
+                   data-password
+                   required />
+        </div>
+        <div class="form-field">
+            <label for="confirm-password">Konfirmasi Kata Sandi</label>
+            <input class="form-input"
+                   id="confirm-password"
+                   name="confirmPassword"
+                   type="password"
+                   placeholder="Ulangi kata sandi"
+                   autocomplete="new-password"
+                   data-password-confirm
+                   required />
+        </div>
+        <button class="button button--primary" type="submit">Daftar</button>
+    </form>
+
+    <p class="form-status" data-form-status role="status" aria-live="polite" hidden></p>
+    <p class="auth-panel__footer">Sudah punya akun? <a asp-controller="Account" asp-action="Login">Masuk sekarang</a></p>
+</section>

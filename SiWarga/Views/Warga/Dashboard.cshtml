@@ -1,0 +1,80 @@
+@{
+    Layout = "_ResidentLayout";
+    ViewData["Title"] = "Dashboard Warga";
+}
+
+<h1 class="resident-main__title resident-dashboard__title">Selamat Datang, Afzal Mawla Ustara</h1>
+
+<section class="resident-summary-grid" aria-label="Ringkasan layanan warga">
+    <article class="resident-summary-card">
+        <span class="resident-summary-card__icon resident-summary-card__icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false"><path d="M8 3h11l7 7v19H8z" /><path d="M19 3v8h7M12 16h10m-10 5h10m-10 5h7" /></svg>
+        </span>
+        <div class="resident-summary-card__content">
+            <h2>Pengajuan Surat</h2>
+            <strong class="resident-summary-card__value">0</strong>
+            <p>Dalam Proses</p>
+        </div>
+    </article>
+    <article class="resident-summary-card">
+        <span class="resident-summary-card__icon resident-summary-card__icon--green resident-summary-card__icon--people" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false"><path d="M8 3h11l7 7v19H8z" /><path d="M19 3v8h7M12 16h10m-10 5h10m-10 5h7" /></svg>
+        </span>
+        <div class="resident-summary-card__content">
+            <h2>Surat Selesai</h2>
+            <strong class="resident-summary-card__value">2</strong>
+            <p>Total Tahun Ini</p>
+        </div>
+    </article>
+    <a class="resident-summary-card resident-summary-card--compact resident-summary-card--link" asp-controller="Warga" asp-action="RingkasanKas">
+        <span class="resident-summary-card__icon resident-summary-card__icon--amber" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false"><ellipse cx="16" cy="8" rx="9" ry="4" /><path d="M7 8v15c0 2.2 4 4 9 4s9-1.8 9-4V8M7 15c0 2.2 4 4 9 4s9-1.8 9-4" /></svg>
+        </span>
+        <div class="resident-summary-card__content">
+            <h2>Informasi Kas</h2>
+            <p class="resident-summary-card__action">Lihat Ringkasan <span aria-hidden="true">→</span></p>
+        </div>
+    </a>
+    <a class="resident-summary-card resident-summary-card--compact resident-summary-card--link" asp-controller="Warga" asp-action="Bansos">
+        <span class="resident-summary-card__icon resident-summary-card__icon--green" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false"><circle cx="12" cy="11" r="5" /><circle cx="23" cy="13" r="4" /><path d="M3 27a9 9 0 0 1 18 0m-1-5a7 7 0 0 1 11 5H19" /></svg>
+        </span>
+        <div class="resident-summary-card__content">
+            <h2>Informasi Bansos</h2>
+            <p class="resident-summary-card__action">Lihat Jika Diizinkan <span aria-hidden="true">→</span></p>
+        </div>
+    </a>
+</section>
+
+<section class="resident-announcements" id="pengumuman-terbaru" aria-labelledby="resident-announcements-title">
+    <header class="resident-announcements__header">
+        <h2 id="resident-announcements-title">Pengumuman Terbaru</h2>
+        <a href="#pengumuman-terbaru">Lihat Semua</a>
+    </header>
+    <div class="resident-announcements__grid">
+        <article class="resident-announcement-card">
+            <span class="resident-announcement-card__tag resident-announcement-card__tag--urgent">Penting!</span>
+            <h3>Pengumuman pertemuan warga</h3>
+            <p>Warga RT 02 diharapkan berkumpul di pos RT untuk mengikuti rapat bersama.</p>
+            <time datetime="2026-11-12">12 November 2026</time>
+        </article>
+        <article class="resident-announcement-card">
+            <span class="resident-announcement-card__tag resident-announcement-card__tag--info">Pemberitahuan</span>
+            <h3>Penyemprotan Obat Nyamuk</h3>
+            <p>Penyemprotan dilakukan di lingkungan RT 02. Mohon mengamankan barang di luar rumah.</p>
+            <time datetime="2026-10-28">28 Oktober 2026</time>
+        </article>
+        <article class="resident-announcement-card">
+            <span class="resident-announcement-card__tag resident-announcement-card__tag--event">Kegiatan</span>
+            <h3>Kegiatan Kerja Bakti</h3>
+            <p>Warga bergotong royong membersihkan lingkungan dan merapikan saluran air.</p>
+            <time datetime="2026-11-10">10 November 2026</time>
+        </article>
+        <article class="resident-announcement-card">
+            <span class="resident-announcement-card__tag resident-announcement-card__tag--event">Kegiatan</span>
+            <h3>Senam Aerobik Bersama</h3>
+            <p>Senam bersama di lapangan RT 02, setiap hari Minggu pukul 08.00–10.00.</p>
+            <time datetime="2026-10-30">30 Oktober 2026</time>
+        </article>
+    </div>
+</section>

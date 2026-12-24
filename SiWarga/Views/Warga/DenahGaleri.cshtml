@@ -1,0 +1,83 @@
+@{
+    Layout = "_ResidentLayout";
+    ViewData["Title"] = "Denah & Galeri";
+}
+
+<header class="resident-map-gallery-intro">
+    <h1 class="resident-main__title">Denah &amp; Galeri</h1>
+    <p>Lihat denah lingkungan dan dokumentasi kegiatan warga RT 02.</p>
+</header>
+
+<section class="resident-map-panel" aria-labelledby="resident-map-title">
+    <header class="resident-map-panel__header">
+        <h2 id="resident-map-title">Denah Lingkungan RT 02</h2>
+        <p>Pratinjau foto denah yang digunakan sementara.</p>
+    </header>
+
+    <div class="resident-map-detail">
+        <figure class="resident-map-figure">
+            <button class="resident-map-preview" type="button" data-map-open aria-label="Perbesar foto denah wilayah RT 02">
+                <img src="~/images/denah-wilayah-rt.png"
+                     alt="Foto denah wilayah RT 02 dengan batas wilayah dan penanda RW."
+                     width="454"
+                     height="450"
+                     fetchpriority="high" />
+                <span aria-hidden="true">Klik denah untuk memperbesar</span>
+            </button>
+        </figure>
+
+        <aside class="resident-map-note" aria-labelledby="resident-map-note-title">
+            <h3 id="resident-map-note-title">Keterangan denah</h3>
+            <p>Foto ini dipakai sebagai denah sementara. Detail batas wilayah mengikuti penanda yang terlihat pada gambar.</p>
+            <p class="resident-map-note__hint">Pilih gambar untuk melihat ukuran besar.</p>
+        </aside>
+    </div>
+</section>
+
+<section class="resident-gallery-panel" id="resident-gallery" aria-labelledby="resident-gallery-title">
+    <header class="resident-gallery-panel__header">
+        <div>
+            <h2 id="resident-gallery-title">Galeri Foto Kegiatan</h2>
+            <p>Contoh kegiatan warga RT 02. Foto dokumentasi akan ditambahkan setelah asetnya tersedia.</p>
+        </div>
+    </header>
+
+    <div class="resident-gallery-grid">
+        <article class="resident-gallery-item">
+            <div class="resident-gallery-placeholder" role="img" aria-label="Foto kegiatan Kerja Bakti belum tersedia">
+                <span>Foto kegiatan belum tersedia</span>
+            </div>
+            <h3>Kerja Bakti</h3>
+            <time datetime="2026-11-10">10 November 2026</time>
+        </article>
+        <article class="resident-gallery-item">
+            <div class="resident-gallery-placeholder" role="img" aria-label="Foto kegiatan Pertemuan Warga belum tersedia">
+                <span>Foto kegiatan belum tersedia</span>
+            </div>
+            <h3>Pertemuan Warga</h3>
+            <time datetime="2026-11-12">12 November 2026</time>
+        </article>
+        <article class="resident-gallery-item">
+            <div class="resident-gallery-placeholder" role="img" aria-label="Foto kegiatan Senam Bersama belum tersedia">
+                <span>Foto kegiatan belum tersedia</span>
+            </div>
+            <h3>Senam Bersama</h3>
+            <time datetime="2026-10-30">30 Oktober 2026</time>
+        </article>
+    </div>
+</section>
+
+<dialog class="map-dialog" id="map-dialog" aria-labelledby="map-dialog-title">
+    <div class="map-dialog__header">
+        <h2 id="map-dialog-title">Denah Wilayah RT 02</h2>
+        <button class="button button--quiet map-dialog__close" type="button" data-map-close>
+            Tutup <span aria-hidden="true">×</span>
+        </button>
+    </div>
+    <div class="map-dialog__image-wrap">
+        <img src="~/images/denah-wilayah-rt.png"
+             alt="Foto denah wilayah RT 02 dalam ukuran besar."
+             width="454"
+             height="450" />
+    </div>
+</dialog>

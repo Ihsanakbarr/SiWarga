@@ -1,0 +1,121 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var dashboardActive = currentAction == "Dashboard";
+    var letterRequestActive = currentAction is "PengajuanSurat" or "FormulirSurat";
+    var letterHistoryActive = currentAction == "RiwayatSurat";
+    var appointmentActive = currentAction == "JanjiTemu";
+    var aidAndResidentsActive = currentAction == "Bansos";
+    var mapAndGalleryActive = currentAction == "DenahGaleri";
+    var cashSummaryActive = currentAction == "RingkasanKas";
+    var inventoryActive = currentAction == "Inventaris";
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | SiWarga</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="resident-dashboard-page">
+    <a class="skip-link" href="#dashboard-content">Lewati ke konten</a>
+    <div class="resident-dashboard" data-dashboard-shell>
+        <header class="resident-topbar">
+            <button class="resident-brand" type="button" aria-label="SiWarga, opsi keluar" aria-haspopup="dialog" aria-controls="resident-logout-dialog" data-logout-open>
+                <svg class="resident-brand__mark" viewBox="0 0 42 36" aria-hidden="true" focusable="false">
+                    <path d="M2 16 14 5l9 8V6l7-5 10 9v25H2z" fill="currentColor" />
+                    <path d="M13 22h6v7h-6zm12 0h6v7h-6zM8 15h5v4H8zm20-3h5v4h-5z" fill="#fff" />
+                </svg>
+                <span class="resident-brand__name">SiWarga</span>
+            </button>
+
+            <button class="resident-menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="resident-sidebar" data-sidebar-toggle>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M5 7h14M5 12h14M5 17h14" />
+                </svg>
+            </button>
+
+            <div class="resident-topbar__right">
+                <div class="resident-notifications">
+                    <button class="resident-notification-toggle" type="button" aria-label="Buka notifikasi" aria-expanded="false" aria-controls="resident-notification-panel" data-notification-toggle>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                        </svg>
+                        <span class="resident-notification-dot" aria-hidden="true"></span>
+                    </button>
+                    <div class="resident-notification-panel" id="resident-notification-panel" role="status" hidden>
+                        <strong>Notifikasi terbaru</strong>
+                        <p>Pengumuman pertemuan warga telah ditambahkan.</p>
+                        <time datetime="2026-11-12">12 November 2026</time>
+                    </div>
+                </div>
+                <div class="resident-profile" aria-label="Afzal Mawla Ustara, Warga">
+                    <span class="resident-profile__avatar" aria-hidden="true">AM</span>
+                    <span class="resident-profile__copy">
+                        <strong>Afzal Mawla Ustara</strong>
+                        <span>Warga</span>
+                    </span>
+                    <svg class="resident-profile__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="m4 6 4 4 4-4" />
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <div class="resident-dashboard__layout">
+            <button class="resident-sidebar-backdrop" type="button" aria-label="Tutup navigasi" data-sidebar-close hidden></button>
+            <aside class="resident-sidebar" id="resident-sidebar" aria-label="Navigasi warga">
+                <nav class="resident-sidebar__nav">
+                    <a class="resident-sidebar__item @(dashboardActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="Dashboard" aria-current="@(dashboardActive ? "page" : null)" title="Dashboard">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z" /><path d="M8 21v-7h8v7" /></svg>
+                        <span class="resident-sidebar__label">Dashboard</span>
+                    </a>
+                    <a class="resident-sidebar__item @(letterRequestActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="PengajuanSurat" aria-current="@(letterRequestActive ? "page" : null)" title="Pengajuan Surat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v6h5M10 13h6m-6 4h6" /></svg>
+                        <span class="resident-sidebar__label">Pengajuan Surat</span>
+                    </a>
+                    <a class="resident-sidebar__item @(letterHistoryActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="RiwayatSurat" aria-current="@(letterHistoryActive ? "page" : null)" title="Riwayat Surat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 4v4h4m5-1v5l3 2" /></svg>
+                        <span class="resident-sidebar__label">Riwayat Surat</span>
+                    </a>
+                    <a class="resident-sidebar__item @(appointmentActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="JanjiTemu" aria-current="@(appointmentActive ? "page" : null)" title="Janji Temu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16m-11 4h2v2H9z" /></svg>
+                        <span class="resident-sidebar__label">Janji Temu</span>
+                    </a>
+                    <a class="resident-sidebar__item @(aidAndResidentsActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="Bansos" aria-current="@(aidAndResidentsActive ? "page" : null)" title="Bansos dan Data Warga">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11Z" /></svg>
+                        <span class="resident-sidebar__label">Bansos &amp; Data Warga</span>
+                    </a>
+                    <a class="resident-sidebar__item @(mapAndGalleryActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="DenahGaleri" aria-current="@(mapAndGalleryActive ? "page" : null)" title="Denah dan Galeri">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                        <span class="resident-sidebar__label">Denah &amp; Galeri</span>
+                    </a>
+                    <a class="resident-sidebar__item @(cashSummaryActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="RingkasanKas" aria-current="@(cashSummaryActive ? "page" : null)" title="Ringkasan Kas RT">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18m-5 5h2" /></svg>
+                        <span class="resident-sidebar__label">Ringkasan Kas RT</span>
+                    </a>
+                    <a class="resident-sidebar__item @(inventoryActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="Inventaris" aria-current="@(inventoryActive ? "page" : null)" title="Inventaris">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8m-9 5v9" /></svg>
+                        <span class="resident-sidebar__label">Inventaris</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <main class="resident-main" id="dashboard-content" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <dialog class="resident-logout-dialog" id="resident-logout-dialog" data-dashboard-logout-dialog aria-labelledby="resident-logout-title" aria-describedby="resident-logout-description">
+        <div class="resident-logout-dialog__content">
+            <h2 id="resident-logout-title">Logout</h2>
+            <p id="resident-logout-description">Keluar dari dashboard warga dan kembali ke halaman beranda?</p>
+            <div class="resident-logout-dialog__actions">
+                <button class="resident-logout-dialog__cancel" type="button" data-logout-cancel>Batal</button>
+                <button class="resident-logout-dialog__confirm" type="button" data-logout-confirm>Logout</button>
+            </div>
+        </div>
+    </dialog>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

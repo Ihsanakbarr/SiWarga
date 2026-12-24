@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Denah Wilayah RT 02";
+}
+
+<section class="page-intro page-intro--detail" aria-labelledby="map-title">
+    <p class="eyebrow">INFORMASI LINGKUNGAN</p>
+    <h1 id="map-title">Denah Wilayah RT 02</h1>
+    <p class="page-intro__text">Lihat denah lingkungan RT 02. Ketuk gambar untuk memperbesar dan membaca detail peta.</p>
+    <a class="back-link" asp-controller="Home" asp-action="Index">
+        <span aria-hidden="true">←</span> Kembali ke beranda
+    </a>
+</section>
+
+<section class="map-detail" aria-labelledby="map-detail-title">
+    <figure class="map-figure">
+        <button class="map-image-button" type="button" data-map-open aria-label="Perbesar denah wilayah RT 02">
+            <img class="map-image"
+                 src="~/images/denah-wilayah-rt.png"
+                 alt="Foto denah wilayah dengan batas area, jalan, dan label RW."
+                 width="454"
+                 height="450"
+                 fetchpriority="high" />
+            <span class="map-image-button__hint" aria-hidden="true">Klik untuk memperbesar</span>
+        </button>
+        <figcaption>Foto denah wilayah yang digunakan sementara.</figcaption>
+    </figure>
+
+    <aside class="map-note" aria-labelledby="map-detail-title">
+        <p class="eyebrow">PANDUAN WILAYAH</p>
+        <h2 id="map-detail-title">Peta lingkungan</h2>
+        <p>Gunakan gambar ini untuk melihat batas wilayah dan penanda lingkungan. Buka tampilan besar untuk membaca label pada denah.</p>
+        <button class="button button--primary" type="button" data-map-open>
+            Perbesar denah <span aria-hidden="true">↗</span>
+        </button>
+    </aside>
+</section>
+
+<dialog class="map-dialog" id="map-dialog" aria-labelledby="map-dialog-title">
+    <div class="map-dialog__header">
+        <h2 id="map-dialog-title">Denah Wilayah RT 02</h2>
+        <button class="button button--quiet map-dialog__close" type="button" data-map-close>
+            Tutup <span aria-hidden="true">×</span>
+        </button>
+    </div>
+    <div class="map-dialog__image-wrap">
+        <img src="~/images/denah-wilayah-rt.png"
+             alt="Denah wilayah RT 02 dalam ukuran besar."
+             width="454"
+             height="450" />
+    </div>
+</dialog>
