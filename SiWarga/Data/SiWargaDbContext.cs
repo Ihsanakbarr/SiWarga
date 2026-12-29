@@ -13,12 +13,26 @@ public sealed class SiWargaDbContext(DbContextOptions<SiWargaDbContext> options)
     public DbSet<SocialAidRecipient> SocialAidRecipients => Set<SocialAidRecipient>();
     public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
     public DbSet<MapLocation> MapLocations => Set<MapLocation>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public IQueryable<Announcement> LatestAnnouncements() =>
         Announcements.AsNoTracking().OrderByDescending(item => item.PublishedOn).ThenByDescending(item => item.Id);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Appointment>(item =>
+        {
+            item.ToTable("janji_temu");
+            item.Property(x => x.Id).HasColumnName("id_janji");
+            item.Property(x => x.UserId).HasColumnName("id_user");
+            item.Property(x => x.Purpose).HasColumnName("keperluan").HasColumnType("varchar(max)");
+            item.Property(x => x.Date).HasColumnName("tanggal").HasColumnType("date");
+            item.Property(x => x.Time).HasColumnName("waktu").HasColumnType("time");
+            item.Property(x => x.Status).HasColumnName("status").HasColumnType("varchar(30)");
+            item.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            item.HasIndex(x => new { x.Date, x.Time }).IsUnique().HasFilter("[status] = 'approved'");
+            item.HasIndex(x => new { x.UserId, x.Date, x.Time }).IsUnique().HasFilter("[status] IN ('pending', 'approved')");
+        });
         modelBuilder.Entity<GalleryPhoto>(photo =>
         {
             photo.ToTable("galeri");

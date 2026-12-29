@@ -72,23 +72,5 @@ public partial class PengurusController(SiWargaDbContext db, PhotoStorage photoS
         return View(submissions);
     }
 
-    public IActionResult JanjiTemu()
-    {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        AdminAppointment[] appointments =
-        [
-            new(1, "Siti Aminah", today.AddDays(2), new TimeOnly(10, 0), "Balai RT",
-                "Konsultasi persyaratan surat keterangan usaha.", "pending"),
-            new(2, "Budi Santoso", today.AddDays(3), new TimeOnly(13, 30), "Pos RT",
-                "Koordinasi kegiatan kerja bakti.", "approved", "Silakan datang 10 menit sebelum jadwal."),
-            new(3, "Rina Wulandari", today.AddDays(-2), new TimeOnly(15, 0), "Balai RT",
-                "Menindaklanjuti perubahan data keluarga.", "complete"),
-            new(4, "Ahmad Fauzi", today.AddDays(4), new TimeOnly(11, 0), "Pos RT",
-                "Membahas penggunaan fasilitas bersama.", "pending")
-        ];
-
-        return View(appointments);
-    }
-
     public IActionResult Pengaturan() => View();
 }

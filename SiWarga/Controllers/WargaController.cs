@@ -8,7 +8,7 @@ using System.Globalization;
 namespace SiWarga.Controllers;
 
 [Authorize(Roles = AccountRoles.Resident)]
-public class WargaController(SiWargaDbContext db) : Controller
+public partial class WargaController(SiWargaDbContext db) : Controller
 {
     public async Task<IActionResult> Dashboard(CancellationToken cancellationToken) =>
         View(await db.LatestAnnouncements().Take(4).ToListAsync(cancellationToken));
@@ -77,12 +77,6 @@ public class WargaController(SiWargaDbContext db) : Controller
         new(2, "05 Jul 2025", "Surat Keterangan Usaha", "Perlu Perbaikan", "revision", "10.15", "Mohon unggah ulang dokumen yang lebih jelas.", 1, "Mohon unggah ulang dokumen yang lebih jelas."),
         new(3, "28 Jun 2025", "Surat Pengantar Nikah", "Perlu Perbaikan", "revision", "09.05", "Petugas meminta perbaikan dokumen.", 1, "Mohon lengkapi kembali dokumen pendukung sebelum surat dapat diproses.")
     };
-
-    public IActionResult JanjiTemu()
-    {
-        ViewData["Title"] = "Janji Temu dengan Ketua RT";
-        return View();
-    }
 
     public async Task<IActionResult> Bansos(string? bulan, CancellationToken cancellationToken)
     {

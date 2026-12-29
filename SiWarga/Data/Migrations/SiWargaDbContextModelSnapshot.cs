@@ -6,7 +6,26 @@ namespace SiWarga.Data.Migrations;
 [DbContext(typeof(SiWargaDbContext))]
 internal sealed class SiWargaDbContextModelSnapshot : ModelSnapshot
 {
-    protected override void BuildModel(ModelBuilder modelBuilder) => BuildGalleryLocationModel(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => BuildAppointmentsModel(modelBuilder);
+
+    internal static void BuildAppointmentsModel(ModelBuilder modelBuilder)
+    {
+        BuildGalleryLocationModel(modelBuilder);
+        modelBuilder.Entity("SiWarga.Data.Appointment", item =>
+        {
+            item.ToTable("janji_temu");
+            item.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int").HasColumnName("id_janji").UseIdentityColumn();
+            item.Property<int>("UserId").HasColumnType("int").HasColumnName("id_user");
+            item.Property<string>("Purpose").IsRequired().HasColumnType("varchar(max)").HasColumnName("keperluan");
+            item.Property<DateOnly>("Date").HasColumnType("date").HasColumnName("tanggal");
+            item.Property<TimeOnly>("Time").HasColumnType("time").HasColumnName("waktu");
+            item.Property<string>("Status").IsRequired().HasColumnType("varchar(30)").HasColumnName("status");
+            item.HasKey("Id");
+            item.HasIndex("Date", "Time").IsUnique().HasFilter("[status] = 'approved'");
+            item.HasIndex("UserId", "Date", "Time").IsUnique().HasFilter("[status] IN ('pending', 'approved')");
+            item.HasOne("SiWarga.Data.UserAccount", "User").WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        });
+    }
 
     internal static void BuildGalleryLocationModel(ModelBuilder modelBuilder)
     {
