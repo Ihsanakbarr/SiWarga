@@ -49,7 +49,7 @@ if (!aidUpgrade.Contains("CREATE TABLE [bansos]", StringComparison.Ordinal) ||
 }
 
 var residents = sql.IndexOf("CREATE TABLE [warga]", StringComparison.Ordinal);
-var galleryUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000100_SocialAid");
+var galleryUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000100_SocialAid", "20261229000200_GalleryLocations");
 foreach (var fragment in new[]
 {
     "CREATE TABLE [galeri]", "[id_galeri] int NOT NULL IDENTITY", "[judul] varchar(100) NOT NULL",
@@ -65,6 +65,13 @@ if (galleryUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || galleryU
     throw new InvalidOperationException("Gallery migration must preserve existing tables.");
 
 var users = sql.IndexOf("CREATE TABLE [users]", StringComparison.Ordinal);
+var appointmentUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000200_GalleryLocations");
+foreach (var fragment in new[] { "CREATE TABLE [janji_temu]", "[id_user] int NOT NULL", "[keperluan] varchar(max) NOT NULL",
+    "[tanggal] date NOT NULL", "[waktu] time NOT NULL", "[status] varchar(30) NOT NULL",
+    "FOREIGN KEY ([id_user]) REFERENCES [users] ([id_user])" })
+    if (!appointmentUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing appointment schema: " + fragment);
+if (appointmentUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || appointmentUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("Appointments migration changed existing tables.");
 if (roles < 0 || residents < 0 || users <= Math.Max(roles, residents) ||
     !sql.Contains("FOREIGN KEY ([id_role]) REFERENCES [roles] ([id_role])", StringComparison.Ordinal) ||
     !sql.Contains("FOREIGN KEY ([id_warga]) REFERENCES [warga] ([id_warga])", StringComparison.Ordinal) ||

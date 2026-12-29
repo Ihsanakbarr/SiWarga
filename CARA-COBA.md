@@ -50,3 +50,13 @@ Halaman **Bansos & Data Warga** menampilkan program sesuai bulan pilihan, termas
 Tabel `galeri` dan `denah_lokasi` mengikuti kamus data SDD V2. Foto disimpan di `SiWarga/App_Data/Media`, di luar folder publik, dengan nama acak yang dicatat pada `galeri.path_foto`. Gambar denah pengganti disimpan sebagai berkas `denah` pada folder yang sama. Cadangkan folder media bersama database. SDD belum menyediakan kolom koordinat atau gambar pada `denah_lokasi`, sehingga informasi lokasi ditampilkan sebagai daftar pendamping gambar.
 
 Hak akses operasional yang sudah diterapkan adalah Warga dan Admin RT. Login serta pembagian kewenangan Bendahara RT, pengurus inventaris, dan Superadmin dikerjakan pada tahap hak akses berikutnya.
+
+## Sapa Pak RT dan Janji Temu (tahap 5)
+
+Warga membuka menu Janji Temu, mengisi pertanyaan/keperluan serta usulan tanggal dan waktu WIB. Pengajuan tersimpan sebagai Menunggu dan tampil dalam riwayat akun pengaju saja. Pengurus membuka Janji Temu lalu Tindak Lanjut untuk mengganti jadwal dan status Menunggu, Terjadwal, Ditolak, atau Selesai. Pertemuan Terjadwal dapat ditandai Selesai setelah waktunya berlangsung. Pengajuan Ditolak/Selesai ditutup agar riwayat tetap terjaga.
+
+SDD menetapkan satu tabel janji_temu dengan id_janji, id_user, keperluan, tanggal, waktu, status. Pesan kebutuhan disimpan dalam keperluan; tanggal/waktu wajib sesuai SDD. Percakapan tanpa jadwal dan balasan teks terpisah belum tersedia karena tidak memiliki kolom pada SDD. Tidak ada jadwal buka, nomor WhatsApp, atau lokasi pelayanan contoh yang dianggap sebagai data operasional.
+
+Sistem menolak pengajuan aktif duplikat dari akun yang sama dan dua pertemuan Terjadwal pada tanggal/waktu mulai yang sama. Pemeriksaan ini belum menghitung durasi atau irisan rentang waktu karena durasi belum terdapat pada SDD. Akun pengaju ditentukan dari sesi login; isian user/status dari browser tidak dapat mengubah pemilik atau menyetujui pengajuan sendiri.
+
+Pengujian SQL Server terpisah ada di tests/Appointment-Smoke.ps1. Pemeriksaan skema serta kebijakan Warga, Admin RT, Bendahara RT, Superadmin, dan anonim ada di tests/SchemaCheck.
