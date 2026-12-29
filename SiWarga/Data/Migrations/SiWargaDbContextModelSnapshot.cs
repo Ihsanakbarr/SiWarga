@@ -6,7 +6,32 @@ namespace SiWarga.Data.Migrations;
 [DbContext(typeof(SiWargaDbContext))]
 internal sealed class SiWargaDbContextModelSnapshot : ModelSnapshot
 {
-    protected override void BuildModel(ModelBuilder modelBuilder) => BuildAppointmentsModel(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => BuildCashModel(modelBuilder);
+
+    internal static void BuildCashModel(ModelBuilder modelBuilder)
+    {
+        BuildAppointmentsModel(modelBuilder);
+        modelBuilder.Entity("SiWarga.Data.CashTransaction", item =>
+        {
+            item.ToTable("kas_transaksi", table =>
+            {
+                table.HasCheckConstraint("CK_kas_transaksi_jenis", "[jenis] IN ('income', 'expense')");
+                table.HasCheckConstraint("CK_kas_transaksi_nominal", "[nominal] > 0");
+            });
+            item.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int").HasColumnName("id_transaksi").UseIdentityColumn();
+            item.Property<int?>("UserId").HasColumnType("int").HasColumnName("id_user");
+            item.Property<string>("Kind").IsRequired().HasColumnType("varchar(20)").HasColumnName("jenis");
+            item.Property<string>("Category").IsRequired().HasColumnType("varchar(100)").HasColumnName("kategori");
+            item.Property<decimal>("Amount").HasColumnType("decimal(12,2)").HasColumnName("nominal");
+            item.Property<DateOnly>("Date").HasColumnType("date").HasColumnName("tanggal");
+            item.Property<string>("Description").HasColumnType("varchar(max)").HasColumnName("keterangan");
+            item.Property<string>("ReceiptPath").HasColumnType("varchar(256)").HasColumnName("bukti_transaksi");
+            item.HasKey("Id");
+            item.HasIndex("Date");
+            item.HasIndex("UserId");
+            item.HasOne("SiWarga.Data.UserAccount", "User").WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict);
+        });
+    }
 
     internal static void BuildAppointmentsModel(ModelBuilder modelBuilder)
     {

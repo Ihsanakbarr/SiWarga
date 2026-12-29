@@ -14,12 +14,31 @@ public sealed class SiWargaDbContext(DbContextOptions<SiWargaDbContext> options)
     public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
     public DbSet<MapLocation> MapLocations => Set<MapLocation>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<CashTransaction> CashTransactions => Set<CashTransaction>();
 
     public IQueryable<Announcement> LatestAnnouncements() =>
         Announcements.AsNoTracking().OrderByDescending(item => item.PublishedOn).ThenByDescending(item => item.Id);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<CashTransaction>(item =>
+        {
+            item.ToTable("kas_transaksi", table =>
+            {
+                table.HasCheckConstraint("CK_kas_transaksi_jenis", "[jenis] IN ('income', 'expense')");
+                table.HasCheckConstraint("CK_kas_transaksi_nominal", "[nominal] > 0");
+            });
+            item.Property(x => x.Id).HasColumnName("id_transaksi");
+            item.Property(x => x.UserId).HasColumnName("id_user");
+            item.Property(x => x.Kind).HasColumnName("jenis").HasColumnType("varchar(20)");
+            item.Property(x => x.Category).HasColumnName("kategori").HasColumnType("varchar(100)");
+            item.Property(x => x.Amount).HasColumnName("nominal").HasColumnType("decimal(12,2)");
+            item.Property(x => x.Date).HasColumnName("tanggal").HasColumnType("date");
+            item.Property(x => x.Description).HasColumnName("keterangan").HasColumnType("varchar(max)");
+            item.Property(x => x.ReceiptPath).HasColumnName("bukti_transaksi").HasColumnType("varchar(256)");
+            item.HasIndex(x => x.Date);
+            item.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<Appointment>(item =>
         {
             item.ToTable("janji_temu");

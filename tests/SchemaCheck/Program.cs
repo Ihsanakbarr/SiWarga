@@ -65,7 +65,7 @@ if (galleryUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || galleryU
     throw new InvalidOperationException("Gallery migration must preserve existing tables.");
 
 var users = sql.IndexOf("CREATE TABLE [users]", StringComparison.Ordinal);
-var appointmentUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000200_GalleryLocations");
+var appointmentUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000200_GalleryLocations", "20261229000300_Appointments");
 foreach (var fragment in new[] { "CREATE TABLE [janji_temu]", "[id_user] int NOT NULL", "[keperluan] varchar(max) NOT NULL",
     "[tanggal] date NOT NULL", "[waktu] time NOT NULL", "[status] varchar(30) NOT NULL",
     "FOREIGN KEY ([id_user]) REFERENCES [users] ([id_user])" })
@@ -81,6 +81,14 @@ if (roles < 0 || residents < 0 || users <= Math.Max(roles, residents) ||
     throw new InvalidOperationException("The generated SQL does not match the account and resident relationships.");
 }
 
+var cashUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000300_Appointments", "20261229000400_CashTransactions");
+foreach (var fragment in new[] { "CREATE TABLE [kas_transaksi]", "[id_transaksi] int NOT NULL IDENTITY",
+    "[id_user] int NULL", "[jenis] varchar(20) NOT NULL", "[kategori] varchar(100) NOT NULL",
+    "[nominal] decimal(12,2) NOT NULL", "[tanggal] date NOT NULL", "[keterangan] varchar(max) NULL",
+    "[bukti_transaksi] varchar(256) NULL", "FOREIGN KEY ([id_user]) REFERENCES [users] ([id_user])" })
+    if (!cashUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing cash schema: " + fragment);
+if (cashUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || cashUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("Cash migration changed existing tables.");
 var account = new UserAccount { Username = "schema-check" };
 var hasher = new PasswordHasher<UserAccount>();
 const string testPassword = "schema check password only";

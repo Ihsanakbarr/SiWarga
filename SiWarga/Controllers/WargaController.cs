@@ -105,40 +105,6 @@ public partial class WargaController(SiWargaDbContext db) : Controller
             await db.GalleryPhotos.AsNoTracking().OrderByDescending(x => x.TakenOn).ThenByDescending(x => x.Id).ToListAsync(cancellationToken)));
     }
 
-    public IActionResult RingkasanKas(string? bulan)
-    {
-        const string sampleMonth = "2026-11";
-        var selectedMonth = DateTime.TryParseExact(
-            bulan,
-            "yyyy-MM",
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out var parsedMonth)
-            ? parsedMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture)
-            : sampleMonth;
-
-        var transactions = selectedMonth == sampleMonth
-            ? new List<ResidentCashTransaction>
-            {
-                new(new DateOnly(2026, 11, 18), "Perawatan fasilitas lingkungan", "Pengeluaran", "expense", 300_000m),
-                new(new DateOnly(2026, 11, 14), "Sumbangan kegiatan warga", "Pemasukan", "income", 250_000m),
-                new(new DateOnly(2026, 11, 8), "Perlengkapan kerja bakti", "Pengeluaran", "expense", 380_000m),
-                new(new DateOnly(2026, 11, 5), "Iuran warga November", "Pemasukan", "income", 1_200_000m)
-            }
-            : new List<ResidentCashTransaction>();
-
-        var hasSampleData = transactions.Count > 0;
-        ViewData["Title"] = "Ringkasan Kas RT";
-        return View(new ResidentCashSummaryViewModel(
-            selectedMonth,
-            hasSampleData ? "Terverifikasi Pengurus RT" : "Belum ada data periode ini",
-            hasSampleData ? 3_250_000m : 0m,
-            hasSampleData ? 1_450_000m : 0m,
-            hasSampleData ? 680_000m : 0m,
-            hasSampleData ? 4_020_000m : 0m,
-            transactions));
-    }
-
     public IActionResult Inventaris()
     {
         var items = new List<ResidentInventoryItem>

@@ -288,6 +288,60 @@ try {
     $publicAppointment=Invoke-WebRequest "$baseUrl/Warga/JanjiTemu" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
     Check ($publicAppointment.StatusCode -eq 302 -and $publicAppointment.Headers.Location -match 'Login') 'Anonymous appointment access allowed.'
     Write-Output 'PASS: Appointments, owner isolation, spoofed user/status rejection, schedule conflicts, rescheduling, completion/rejection, validation, role access and CSRF.'
+    # Stage 6: records only authorized, explicitly reviewed transactions; prior-period balance and resident isolation.
+    $cashInitial = Invoke-WebRequest "$baseUrl/Pengurus/BukuKas" -WebSession $adminSession
+    Check ($cashInitial.Content -match 'Belum ada transaksi kas') 'Cashbook must start empty, not show sample transactions.'
+    $cashForm = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -WebSession $adminSession
+    $unconfirmed = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='BELUM_DIVERIFIKASI';Amount='100';Date='2025-12-01';Confirmed='false'}
+    Check ($unconfirmed.Content -match 'Periksa dan konfirmasi transaksi') 'Unverified cash transaction accepted.'
+    $badAmount = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='expense';Category='UJI_INVALID';Amount='-10';Date='2025-12-01';Confirmed='true'}
+    Check ($badAmount.Content -match 'Nominal harus positif') 'Negative amount accepted.'
+    $badKind = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='unknown';Category='UJI_INVALID';Amount='10';Date='2025-12-01';Confirmed='true'}
+    Check ($badKind.Content -match 'Pilih jenis pemasukan') 'Invalid transaction type accepted.'
+    $future = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='UJI_INVALID';Amount='10';Date='2999-01-01';Confirmed='true'}
+    Check ($future.Content -match 'tidak boleh mendatang') 'Future transaction accepted.'
+    $badPrecision = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='UJI_INVALID';Amount='10.123';Date='2025-12-01';Confirmed='true'}
+    Check ($badPrecision.Content -match 'maksimal dua angka desimal') 'Excess precision accepted.'
+    $previous = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='SALDO_AWAL_UJI';Amount='1300';Date='2025-11-30';Confirmed='true';UserId='999999'}
+    Check ($previous.Content -match 'Transaksi kas terverifikasi tersimpan' -and $previous.Content -match 'SALDO_AWAL_UJI') 'Prior-period cash not saved.'
+    $cashToken = [regex]::Match($cashForm.Content, 'name="__RequestVerificationToken"[^>]+value="([^"]+)"').Groups[1].Value
+    $badReceipt = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -Form @{
+        Kind='income';Category='UJI_INVALID';Amount='1500.25';Date='2025-12-01';Confirmed='true';Receipt=Get-Item $badImage;__RequestVerificationToken=$cashToken
+    }
+    Check ($badReceipt.Content -match 'Isi berkas tidak sesuai') 'Invalid cash proof accepted.'
+    $earned = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -Form @{
+        Kind='income';Category='IURAN_UJI';Description='<b>KAS_UJI</b>';Amount='1500.25';Date='2025-12-01';Confirmed='true';Receipt=Get-Item $testImage;__RequestVerificationToken=$cashToken
+    }
+    Check ($earned.Content -match 'Transaksi kas terverifikasi tersimpan' -and $earned.Content -match 'IURAN_UJI') 'Income save failed.'
+    $proofId = [regex]::Match($earned.Content,'/Pengurus/BuktiKas/(\d+)').Groups[1].Value
+    Check ($proofId.Length -gt 0) 'Proof link missing.'
+    $expense = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='expense';Category='BELANJA_UJI';Amount='200.25';Date='2025-12-02';Confirmed='true'}
+    Check ($expense.Content -match 'BELANJA_UJI') 'Expense save failed.'
+    $proof=Invoke-WebRequest "$baseUrl/Pengurus/BuktiKas/$proofId" -WebSession $adminSession
+    Check (($proof.Headers['Content-Type'] -join ';') -match 'image/png') 'Admin cannot read proof.'
+    $summary=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas?bulan=2025-12" -WebSession $residentSession
+    foreach($expected in @('IURAN_UJI','BELANJA_UJI','&lt;b&gt;KAS_UJI&lt;/b&gt;','1\.300,00','1\.500,25','200,25','2\.600,00','Terverifikasi Pengurus RT')) {
+        Check ($summary.Content -match $expected) "Resident summary missing $expected"
+    }
+    Check ($summary.Content -notmatch 'SALDO_AWAL_UJI|BELUM_DIVERIFIKASI|UJI_INVALID|BuktiKas') 'Summary exposed other period, rejected transaction or private evidence.'
+    $nextMonth=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas?bulan=2026-01" -WebSession $residentSession
+    Check ($nextMonth.Content -match '2\.600,00' -and $nextMonth.Content -match 'Belum ada transaksi') 'Closing balance did not roll forward.'
+    foreach($path in @('Pengurus/BukuKas','Pengurus/TambahTransaksiKas',"Pengurus/BuktiKas/$proofId")) {
+        $blocked=Invoke-WebRequest "$baseUrl/$path" -WebSession $residentSession -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($blocked.StatusCode -eq 302 -and $blocked.Headers.Location -match 'AksesDitolak') "Resident reached $path."
+        $anonymous=Invoke-WebRequest "$baseUrl/$path" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($anonymous.StatusCode -eq 302 -and $anonymous.Headers.Location -match 'Login') "Anonymous reached $path."
+    }
+    $blockedPost=Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $residentSession -Body @{__RequestVerificationToken=$residentToken;Kind='income';Category='UJI_INVALID';Amount='100';Date='2025-12-01';Confirmed='true'} -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($blockedPost.StatusCode -eq 302 -and $blockedPost.Headers.Location -match 'AksesDitolak') 'Resident can submit cash transactions.'
+    $csrf=Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -SkipHttpErrorCheck
+    Check ($csrf.StatusCode -eq 400) 'Cash transaction lacks CSRF validation.'
+    $unauthSummary=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($unauthSummary.StatusCode -eq 302 -and $unauthSummary.Headers.Location -match 'Login') 'Anonymous can read resident cash summary.'
+    $query=& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -C -b -h -1 -W -d $database -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM kas_transaksi k JOIN users u ON k.id_user=u.id_user WHERE u.username='admin_pengumuman_uji';"
+    Check ($LASTEXITCODE -eq 0 -and (($query | Out-String).Trim() -eq '3')) 'Unexpected cash database rows or spoofed staff owner.'
+    Write-Output 'PASS: Cash verification, amount/type/date validation, income/expense persistence, previous and next period balances, escaped text, proof access, roles and CSRF.'
+
     $edit = Invoke-WebRequest "$baseUrl/Pengurus/UbahPengumuman/$id" -WebSession $adminSession
     $updated = Post-Form 'Pengurus/UbahPengumuman' $edit $adminSession @{
         Id = $id; Title = 'Pengumuman Integrasi Diubah'; Body = 'Isi pengumuman yang diperbarui'; PublishedOn = '2026-01-01'
@@ -320,7 +374,3 @@ finally {
     $env:ASPNETCORE_URLS = $previousUrls
     Pop-Location
 }
-
-
-
-

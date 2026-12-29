@@ -60,3 +60,13 @@ SDD menetapkan satu tabel janji_temu dengan id_janji, id_user, keperluan, tangga
 Sistem menolak pengajuan aktif duplikat dari akun yang sama dan dua pertemuan Terjadwal pada tanggal/waktu mulai yang sama. Pemeriksaan ini belum menghitung durasi atau irisan rentang waktu karena durasi belum terdapat pada SDD. Akun pengaju ditentukan dari sesi login; isian user/status dari browser tidak dapat mengubah pemilik atau menyetujui pengajuan sendiri.
 
 Pengujian SQL Server terpisah ada di tests/Appointment-Smoke.ps1. Pemeriksaan skema serta kebijakan Warga, Admin RT, Bendahara RT, Superadmin, dan anonim ada di tests/SchemaCheck.
+
+## Kas RT (tahap 6)
+
+1. Buka SiWarga.slnx dari repository tahap terbaru. Migrasi kas_transaksi dapat dipasang dengan perintah setup-db di atas.
+2. Login sebagai Admin RT, buka Buku Kas dan Tambah Transaksi. Pilih jenis pemasukan/pengeluaran, kategori, tanggal dan nominal. Keterangan publik opsional; bukti JPG/PNG maksimal 5 MB opsional dan hanya dapat dibuka Admin RT.
+3. Periksa dan centang konfirmasi transaksi sebelum Verifikasi dan Simpan. Hanya transaksi terkonfirmasi yang disimpan. SDD tidak menetapkan kolom status verifikasi terpisah.
+4. Login sebagai Warga, buka Ringkasan Kas RT, dan pilih bulan. Saldo awal = seluruh pemasukan sebelum bulan tersebut dikurangi seluruh pengeluaran sebelumnya; saldo akhir = saldo awal + pemasukan bulan ini - pengeluaran bulan ini. Warga tidak dapat menambah transaksi atau membuka bukti.
+5. Belum ada data transaksi nyata yang dimasukkan. Jika perlu saldo awal nyata, masukkan pemasukan/pengeluaran historis terverifikasi; jangan gunakan data contoh.
+
+Uji integrasi kas dan regresi tahap sebelumnya: tests/Appointment-Smoke.ps1. Uji SQL Server skema dan kebijakan empat role: tests/SchemaCheck.

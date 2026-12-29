@@ -5,7 +5,7 @@
     var mapPage = currentAction is "DenahRt" or "GantiDenah" or "UbahLokasi" or "HapusLokasi";
     var operationsPage = announcementPage || galleryPage || mapPage || currentAction is "JanjiTemu" or "UbahJanjiTemu" or "Pengaturan";
     var aidPage = currentAction is "DataBansos" or "UbahBansos" or "UbahPenerimaBansos";
-    var managementPage = operationsPage || aidPage || currentAction is "VerifikasiAkun" or "DataPenduduk" or "UbahPenduduk" or "PelayananSurat";
+    var managementPage = operationsPage || aidPage || currentAction == "TambahTransaksiKas" || currentAction is "VerifikasiAkun" or "DataPenduduk" or "UbahPenduduk" or "PelayananSurat";
     var navigationItems = new (string Label, string Icon, string? Action)[]
     {
         ("Dashboard", "home", "Dashboard"),
@@ -84,7 +84,7 @@
                     {
                         var isActive = item.Action != null && (currentAction == item.Action ||
                             (announcementPage && item.Action == "Pengumuman") || (aidPage && item.Action == "DataBansos") ||
-                            (galleryPage && item.Action == "Dokumentasi") || (mapPage && item.Action == "DenahRt") || (currentAction == "UbahJanjiTemu" && item.Action == "JanjiTemu"));
+                            (galleryPage && item.Action == "Dokumentasi") || (mapPage && item.Action == "DenahRt") || (currentAction == "UbahJanjiTemu" && item.Action == "JanjiTemu") || (currentAction == "TambahTransaksiKas" && item.Action == "BukuKas"));
                         <a class="resident-sidebar__item @(isActive ? "is-active" : string.Empty)"
                            href="@(item.Action is null ? null : Url.Action(item.Action, "Pengurus"))"
                            aria-current="@(isActive ? "page" : null)"
