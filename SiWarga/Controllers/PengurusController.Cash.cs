@@ -21,7 +21,7 @@ public partial class PengurusController
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Challenge();
         if (!await db.Users.AnyAsync(x => x.Id == userId && x.Status == AccountStatus.Approved &&
-                x.Role.Name == AccountRoles.Admin, cancellationToken)) return Forbid();
+                (x.Role.Name == AccountRoles.Admin || x.Role.Name == AccountRoles.Treasurer), cancellationToken)) return Forbid();
         if (form.Date is { } date && date > JakartaToday())
             ModelState.AddModelError(nameof(form.Date), "Tanggal transaksi tidak boleh mendatang.");
         if (form.Amount is { } amount && decimal.Round(amount, 2) != amount)

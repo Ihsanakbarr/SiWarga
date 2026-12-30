@@ -16,68 +16,6 @@ public partial class WargaController(SiWargaDbContext db) : Controller
     public async Task<IActionResult> Pengumuman(CancellationToken cancellationToken) =>
         View(await db.LatestAnnouncements().ToListAsync(cancellationToken));
 
-    public IActionResult PengajuanSurat()
-    {
-        return View();
-    }
-
-    public IActionResult RiwayatSurat()
-    {
-        var requests = GetLetterRequestSamples();
-
-        ViewData["Title"] = "Riwayat Pengajuan Surat";
-        return View(new LetterRequestHistoryViewModel(requests, requests[0].Id));
-    }
-
-    public IActionResult DetailSurat(int id)
-    {
-        var request = GetLetterRequestSamples().FirstOrDefault(item => item.Id == id);
-        if (request is null)
-        {
-            return NotFound();
-        }
-
-        var documents = new List<LetterRequestRequiredDocument>
-        {
-            new("KTP.pdf", "450 KB", "Valid", "valid"),
-            new("KartuKeluarga.pdf", "180 KB", id == 2 ? "Perlu Diunggah Ulang" : "Valid", id == 2 ? "revision" : "valid"),
-            new("Surat Pengantar RT.pdf", "320 KB", "Valid", "valid")
-        };
-
-        var statusEvents = id == 2
-            ? new List<LetterRequestStatusEvent>
-            {
-                new("05 Jul 2025, 10.15", "Pengajuan dibuat oleh Anda.", "complete"),
-                new("05 Jul 2025, 14.20", "Diperiksa oleh petugas.", "complete"),
-                new("05 Jul 2025, 16.30", "Perlu perbaikan. Mohon unggah ulang dokumen yang lebih jelas.", "revision")
-            }
-            : new List<LetterRequestStatusEvent>
-            {
-                new($"{request.SubmittedDate}, {request.SubmittedTime}", "Pengajuan dibuat oleh Anda.", "complete"),
-                new($"{request.SubmittedDate}, 11.30", request.ReviewMessage, request.StatusKey == "revision" ? "revision" : "complete")
-            };
-
-        ViewData["Title"] = "Detail Pengajuan Surat";
-        return View(new LetterRequestDetailViewModel(
-            request,
-            id switch
-            {
-                1 => "PG-J-20250714-001",
-                2 => "PG-J-20250705-002",
-                _ => "PG-J-20250628-003"
-            },
-            request.StatusKey == "revision" ? "Mohon unggah ulang dokumen yang lebih jelas." : request.ReviewMessage,
-            documents,
-            statusEvents));
-    }
-
-    private static List<LetterRequestHistoryItem> GetLetterRequestSamples() => new()
-    {
-        new(1, "14 Jul 2025", "Surat Keterangan Domisili", "Dalam Proses", "processing", "08.30", "Sedang diverifikasi oleh petugas RT.", 1, "Permohonan surat keterangan domisili sedang diperiksa oleh petugas RT."),
-        new(2, "05 Jul 2025", "Surat Keterangan Usaha", "Perlu Perbaikan", "revision", "10.15", "Mohon unggah ulang dokumen yang lebih jelas.", 1, "Mohon unggah ulang dokumen yang lebih jelas."),
-        new(3, "28 Jun 2025", "Surat Pengantar Nikah", "Perlu Perbaikan", "revision", "09.05", "Petugas meminta perbaikan dokumen.", 1, "Mohon lengkapi kembali dokumen pendukung sebelum surat dapat diproses.")
-    };
-
     public async Task<IActionResult> Bansos(string? bulan, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
@@ -105,60 +43,5 @@ public partial class WargaController(SiWargaDbContext db) : Controller
             await db.GalleryPhotos.AsNoTracking().OrderByDescending(x => x.TakenOn).ThenByDescending(x => x.Id).ToListAsync(cancellationToken)));
     }
 
-    public IActionResult Inventaris()
-    {
-        var items = new List<ResidentInventoryItem>
-        {
-            new(1, "Kursi lipat", 16, "unit", 12, "Tersedia", "available"),
-            new(2, "Meja lipat", 6, "unit", 4, "Tersedia", "available"),
-            new(3, "Tenda warga", 2, "unit", 0, "Dipinjam", "borrowed"),
-            new(4, "Pengeras suara", 1, "unit", 1, "Tersedia", "available"),
-            new(5, "Peralatan kerja bakti", 10, "set", 8, "Tersedia", "available")
-        };
 
-        ViewData["Title"] = "Inventaris & Peminjaman";
-        return View(new ResidentInventoryViewModel(items, items[0].Id));
-    }
-
-    public IActionResult FormulirSurat(string? jenisSurat)
-    {
-        var supportedTypes = new[]
-        {
-            "Surat Keterangan Domisili",
-            "Surat Keterangan Usaha",
-            "Surat Pengantar Nikah",
-            "Surat Keterangan Tidak Mampu",
-            "Surat Keterangan Kelahiran",
-            "Surat Keterangan Kematian"
-        };
-
-        var selectedType = supportedTypes.FirstOrDefault(type =>
-            string.Equals(type, jenisSurat?.Trim(), StringComparison.OrdinalIgnoreCase));
-
-        if (selectedType is null)
-        {
-            return RedirectToAction(nameof(PengajuanSurat));
-        }
-
-        var documents = selectedType == "Surat Keterangan Domisili"
-            ? new List<LetterApplicationDocument>
-            {
-                new("ktp", "Fotokopi KTP", true),
-                new("kk", "Fotokopi Kartu Keluarga (KK)", true),
-                new("pengantar-rt", "Surat Pengantar RT (jika ada)", false)
-            }
-            : new List<LetterApplicationDocument>
-            {
-                new("ktp", "Fotokopi KTP", true),
-                new("kk", "Fotokopi Kartu Keluarga (KK)", true),
-                new("pendukung", "Dokumen pendukung sesuai keperluan (jika ada)", false)
-            };
-
-        ViewData["Title"] = "Formulir Pengajuan Surat";
-        return View(new LetterApplicationViewModel(
-            selectedType,
-            "Afzal Mawla Ustara",
-            DateOnly.FromDateTime(DateTime.Today),
-            documents));
-    }
 }

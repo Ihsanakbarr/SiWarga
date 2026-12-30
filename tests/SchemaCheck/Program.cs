@@ -89,6 +89,31 @@ foreach (var fragment in new[] { "CREATE TABLE [kas_transaksi]", "[id_transaksi]
     if (!cashUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing cash schema: " + fragment);
 if (cashUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || cashUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
     throw new InvalidOperationException("Cash migration changed existing tables.");
+var letterUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000400_CashTransactions", "20261229000500_Letters");
+foreach (var fragment in new[] { "CREATE TABLE [jenis_surat]", "[id_jenis_surat] int NOT NULL IDENTITY",
+    "[nama_surat] varchar(100) NOT NULL", "[deskripsi] varchar(max) NULL",
+    "CREATE TABLE [permohonan_surat]", "[id_permohonan] int NOT NULL IDENTITY", "[id_warga] int NOT NULL",
+    "[id_jenis_surat] int NOT NULL", "[keperluan] varchar(max) NOT NULL", "[nomor_surat] varchar(50) NULL",
+    "[tanggal_pengajuan] datetime NOT NULL", "[status] varchar(256) NOT NULL",
+    "CREATE TABLE [dokumen_surat]", "[id_dokumen] int NOT NULL IDENTITY", "[id_permohonan] int NOT NULL",
+    "[nama_file] varchar(150) NOT NULL", "[path_file] varchar(255) NOT NULL", "[tanggal_upload] datetime NOT NULL",
+    "FOREIGN KEY ([id_warga]) REFERENCES [warga] ([id_warga])",
+    "FOREIGN KEY ([id_jenis_surat]) REFERENCES [jenis_surat] ([id_jenis_surat])",
+    "FOREIGN KEY ([id_permohonan]) REFERENCES [permohonan_surat] ([id_permohonan])" })
+    if (!letterUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing letter schema: " + fragment);
+if (letterUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || letterUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("Letters migration changed existing tables.");
+var inventoryUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000500_Letters", "20261229000600_Inventory");
+foreach (var fragment in new[] { "CREATE TABLE [inventaris]", "[id_barang] int NOT NULL IDENTITY",
+    "[nama_barang] varchar(100) NOT NULL", "[jumlah] int NOT NULL", "[status] varchar(50) NOT NULL", "[keterangan] varchar(max) NULL",
+    "CREATE TABLE [peminjaman_inventaris]", "[id_peminjaman] int NOT NULL IDENTITY", "[id_warga] int NOT NULL",
+    "[jumlah_pinjam] int NOT NULL", "[tanggal_pinjam] date NOT NULL", "[tanggal_kembali] date NULL", "[status] varchar(30) NOT NULL",
+    "FOREIGN KEY ([id_barang]) REFERENCES [inventaris] ([id_barang])", "FOREIGN KEY ([id_warga]) REFERENCES [warga] ([id_warga])",
+    "CK_inventaris_jumlah", "CK_peminjaman_kembali" })
+    if (!inventoryUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing inventory schema: " + fragment);
+if (inventoryUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || inventoryUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("Inventory migration changed existing tables.");
+
 var account = new UserAccount { Username = "schema-check" };
 var hasher = new PasswordHasher<UserAccount>();
 const string testPassword = "schema check password only";
@@ -113,16 +138,41 @@ foreach (var controller in new[] { typeof(PengurusController), typeof(WargaContr
 {
     var policy = await AuthorizationPolicy.CombineAsync(policyProvider, controller.GetCustomAttributes<AuthorizeAttribute>(inherit: true))
         ?? throw new InvalidOperationException("Controller is missing authorization: " + controller.Name);
-    foreach (var roleName in new[] { AccountRoles.Admin, AccountRoles.Resident, AccountRoles.Treasurer, AccountRoles.Superadmin, "" })
+    foreach (var roleName in new[] { AccountRoles.Admin, AccountRoles.Resident, AccountRoles.Treasurer, AccountRoles.Superadmin, AccountRoles.Inventory, AccountRoles.Secretary, "" })
     {
         var identity = roleName.Length == 0 ? new ClaimsIdentity()
             : new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, roleName) }, "policy-test");
         var permitted = (await authorization.AuthorizeAsync(new ClaimsPrincipal(identity), null, policy)).Succeeded;
-        var expected = controller == typeof(PengurusController) ? roleName == AccountRoles.Admin
+        var expected = controller == typeof(PengurusController) ? SiWarga.Security.StaffPermissions.IsStaff(roleName)
             : controller == typeof(WargaController) ? roleName == AccountRoles.Resident
-            : roleName is AccountRoles.Resident or AccountRoles.Admin;
+            : roleName is AccountRoles.Resident or AccountRoles.Admin or AccountRoles.Secretary;
         if (permitted != expected)
             throw new InvalidOperationException($"Unexpected access for {roleName} to {controller.Name}.");
     }
 }
 Console.WriteLine("ASP.NET authorization checks passed for Warga, Admin RT, Bendahara RT, Superadmin and anonymous users.");
+
+var experienceUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000600_Inventory", "20261229000700_AccountExperience");
+foreach(var fragment in new[] { "CREATE TABLE [user_profiles]", "CREATE TABLE [app_notifications]", "CREATE TABLE [notification_reads]", "[version] rowversion NOT NULL", "[id_notification] bigint NOT NULL IDENTITY" })
+    if(!experienceUpgrade.Contains(fragment,StringComparison.Ordinal)) throw new InvalidOperationException("Missing account experience schema: "+fragment);
+if(experienceUpgrade.Contains("ALTER TABLE",StringComparison.Ordinal) || experienceUpgrade.Contains("DROP TABLE",StringComparison.Ordinal))
+    throw new InvalidOperationException("Account experience upgrade changed the SDD tables.");
+foreach(var role in new[] { AccountRoles.Admin, AccountRoles.Inventory, AccountRoles.Treasurer, AccountRoles.Secretary, AccountRoles.Superadmin, AccountRoles.Resident })
+foreach(var module in SiWarga.Security.StaffPermissions.Modules)
+{
+    var expected=role==AccountRoles.Admin || (role==AccountRoles.Inventory && module=="inventory") || (role==AccountRoles.Treasurer && module=="cash") ||
+        (role==AccountRoles.Superadmin && module=="technical") || (role==AccountRoles.Secretary && new[]{"accounts","residents","letters","appointments","aid","announcements","gallery","map"}.Contains(module));
+    if(SiWarga.Security.StaffPermissions.Allows(role,module)!=expected) throw new InvalidOperationException("Unexpected module permission.");
+}
+Console.WriteLine("Profile/notification schema and six-role module permission matrix passed.");
+
+var pdfUpgrade = db.GetService<IMigrator>().GenerateScript("20261229000700_AccountExperience", "20261230000100_LetterPdf");
+foreach (var fragment in new[] { "CREATE TABLE [letter_issues]", "[id_permohonan] int NOT NULL", "[issued_at] datetime2 NOT NULL", "[pdf] varbinary(max) NOT NULL",
+    "FOREIGN KEY ([id_permohonan]) REFERENCES [permohonan_surat] ([id_permohonan])" })
+    if (!pdfUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing issued PDF schema: " + fragment);
+if (pdfUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || pdfUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("PDF migration must preserve existing operational tables.");
+if (SiWarga.Security.StaffPermissions.ModuleForAction("SuratPdf") != "letters" ||
+    SiWarga.Security.StaffPermissions.ModuleForAction("TerbitkanPdf") != "letters")
+    throw new InvalidOperationException("New PDF routes must use the letter module permissions.");
+Console.WriteLine("Issued PDF schema and route permissions passed.");

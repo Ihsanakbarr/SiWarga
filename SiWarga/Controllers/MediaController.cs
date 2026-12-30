@@ -5,10 +5,10 @@ using SiWarga.Data;
 
 namespace SiWarga.Controllers;
 
-[Authorize(Roles = AccountRoles.Resident + "," + AccountRoles.Admin)]
+[Authorize(Roles = AccountRoles.Resident + "," + AccountRoles.Admin + "," + AccountRoles.Secretary)]
 public sealed class MediaController(SiWargaDbContext db, PhotoStorage storage) : Controller
 {
-    [HttpGet]
+    [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Foto(int id, CancellationToken cancellationToken)
     {
         var name = await db.GalleryPhotos.Where(x => x.Id == id).Select(x => x.PhotoPath).SingleOrDefaultAsync(cancellationToken);

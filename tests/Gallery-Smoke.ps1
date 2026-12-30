@@ -151,7 +151,11 @@ try {
     $media = Invoke-WebRequest "$baseUrl/Media/Foto/$photoId" -WebSession $residentSession
     Check ($media.Headers['Content-Type'] -match 'image/png' -and $media.RawContentLength -eq (Get-Item $testImage).Length) 'A resident cannot read the stored gallery image.'
     $publicMedia = Invoke-WebRequest "$baseUrl/Media/Foto/$photoId" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
-    Check ($publicMedia.StatusCode -eq 302 -and $publicMedia.Headers.Location -match '/Account/Login') 'Anonymous access to gallery media must require login.'
+    Check ($publicMedia.StatusCode -eq 200 -and $publicMedia.RawContentLength -eq (Get-Item $testImage).Length) 'Published gallery media must be visible on the public home page.'
+    $publicGalleryPage=Invoke-WebRequest "$baseUrl/"
+    Check ($publicGalleryPage.Content -match "/Media/Foto/$photoId") 'Public home still shows gallery placeholders.'
+    $publicArchive=Invoke-WebRequest "$baseUrl/Home/Dokumentasi"
+    Check ($publicArchive.Content -match 'Galeri Integrasi Uji') 'Public gallery archive does not show the uploaded activity.'
     $residentGallery = Invoke-WebRequest "$baseUrl/Warga/DenahGaleri" -WebSession $residentSession
     Check ($residentGallery.Content -match 'Galeri Integrasi Uji' -and $residentGallery.Content -match '&lt;script&gt;galeri_uji&lt;/script&gt;') 'The resident gallery does not show stored, HTML-encoded text.'
     $photoEdit = Invoke-WebRequest "$baseUrl/Pengurus/UbahDokumentasi/$photoId" -WebSession $adminSession

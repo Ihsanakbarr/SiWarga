@@ -1,61 +1,29 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SiWarga.Data;
 using SiWarga.Models;
 
 namespace SiWarga.Controllers;
 
-[Authorize(Roles = AccountRoles.Admin)]
+[Authorize(Roles = AccountRoles.Staff)]
+[SiWarga.Security.StaffAccess]
 public partial class PengurusController(SiWargaDbContext db, PhotoStorage photoStorage) : Controller
 {
-    public IActionResult Dashboard()
+    public async Task<IActionResult> Dashboard(CancellationToken ct)
     {
-        var latestRequests = new List<AdminLetterRequestSummary>
-        {
-            new(new DateOnly(2025, 7, 15), "Andi Pratama", "Surat Keterangan Domisili", "Dalam Proses", "processing"),
-            new(new DateOnly(2025, 7, 14), "Siti Rahmawati", "Surat Keterangan Usaha", "Disetujui", "approved"),
-            new(new DateOnly(2025, 7, 12), "Budi Santoso", "Surat Pengantar Nikah", "Ditolak", "rejected")
-        };
-
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+        if (role != AccountRoles.Admin) return View("StaffDashboard", role);
+        var requests = await db.LetterRequests.AsNoTracking().Include(x => x.Resident).Include(x => x.LetterType)
+            .OrderByDescending(x => x.SubmittedAt).ThenByDescending(x => x.Id).Take(5).ToListAsync(ct);
+        var latest = requests.Select(x => new AdminLetterRequestSummary(DateOnly.FromDateTime(x.SubmittedAt), x.Resident.Name, x.LetterType.Name, LetterStatus.Label(x.Status), x.Status)).ToList();
         ViewData["Title"] = "Dashboard Admin";
-        return View(new AdminDashboardViewModel(3, 5, 124, 42, latestRequests));
+        return View(new AdminDashboardViewModel(
+            await db.Users.CountAsync(x => x.Status == AccountStatus.Pending, ct),
+            await db.LetterRequests.CountAsync(x => x.Status == LetterStatus.Pending || x.Status == LetterStatus.Processing, ct),
+            await db.Residents.CountAsync(x => x.Status == ResidentStatus.Active, ct),
+            0, latest));
     }
 
-    public IActionResult Inventaris()
-    {
-        var items = new List<AdminInventoryItem>
-        {
-            new(1, "Kursi lipat", 16, "unit", 12),
-            new(2, "Meja lipat", 6, "unit", 4),
-            new(3, "Tenda warga", 2, "unit", 0),
-            new(4, "Pengeras suara", 1, "unit", 1),
-            new(5, "Peralatan kerja bakti", 10, "set", 8)
-        };
-
-        var loans = new List<AdminInventoryLoan>
-        {
-            new(1, "Siti Rahmawati", 1, "Kursi lipat", 4, new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 21), "Persiapan pertemuan warga", "Menunggu", "pending"),
-            new(2, "Budi Santoso", 3, "Tenda warga", 1, new DateOnly(2026, 11, 18), new DateOnly(2026, 11, 20), "Kegiatan warga", "Dipinjam", "active"),
-            new(3, "Ani Wijaya", 4, "Pengeras suara", 1, new DateOnly(2026, 11, 10), new DateOnly(2026, 11, 10), "Acara lingkungan", "Dikembalikan", "returned")
-        };
-
-        ViewData["Title"] = "Inventaris & Peminjaman";
-        return View(new AdminInventoryViewModel(items, loans));
-    }
-
-    public IActionResult PelayananSurat()
-    {
-        AdminLetterSubmission[] submissions =
-        [
-            new(1, new DateOnly(2025, 7, 24), "Siti Aminah", "SKTM", "revision", ["KTP.pdf", "KK.pdf"], "Mohon unggah surat keterangan dari RT."),
-            new(2, new DateOnly(2025, 7, 23), "Budi Santoso", "Surat Keterangan Domisili", "processing", ["KTP.pdf", "KK.pdf"]),
-            new(3, new DateOnly(2025, 7, 22), "Rina Wulandari", "Surat Pengantar Nikah", "complete", ["KTP.pdf", "KK.pdf"]),
-            new(4, new DateOnly(2025, 7, 21), "Ratna Dewi", "Surat Keterangan Usaha", "pending", ["KTP.pdf"]),
-            new(5, new DateOnly(2025, 7, 20), "Ahmad Fauzi", "Surat Pengantar Kelahiran", "complete", ["KTP.pdf", "KK.pdf", "Surat Keterangan Lahir.pdf"])
-        ];
-
-        return View(submissions);
-    }
-
-    public IActionResult Pengaturan() => View();
+    public IActionResult Pengaturan() => RedirectToAction("Pengaturan", "Account");
 }

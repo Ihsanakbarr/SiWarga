@@ -11,7 +11,8 @@
         <div asp-validation-summary="All" role="alert"></div>
         <div class="form-field">
             <label asp-for="Nik">NIK</label>
-            <input asp-for="Nik" class="form-input" inputmode="numeric" maxlength="16" pattern="[0-9]{16}" autocomplete="off" required />
+            <input asp-for="Nik" class="form-input" inputmode="numeric" maxlength="16" pattern="[0-9]{16}" autocomplete="off" aria-describedby="registration-nik-feedback" required />
+            <span asp-validation-for="Nik" class="registration-feedback" id="registration-nik-feedback" aria-live="polite"></span>
         </div>
         <div class="form-field">
             <label asp-for="Name">Nama lengkap</label>
@@ -27,7 +28,8 @@
         </div>
         <div class="form-field">
             <label asp-for="Phone">Nomor telepon</label>
-            <input asp-for="Phone" class="form-input" type="tel" autocomplete="tel" maxlength="15" required />
+            <input asp-for="Phone" class="form-input" type="tel" autocomplete="tel" maxlength="32" placeholder="081234567890" aria-describedby="registration-phone-feedback" required />
+            <span asp-validation-for="Phone" class="registration-feedback" id="registration-phone-feedback" aria-live="polite"></span>
         </div>
         <div class="form-field">
             <label asp-for="Email">Email</label>
@@ -41,11 +43,26 @@
         </div>
         <div class="form-field">
             <label asp-for="Password">Kata sandi</label>
-            <input asp-for="Password" class="form-input" autocomplete="new-password" minlength="12" maxlength="128" required />
+            <div class="password-field" data-password-field>
+                <input asp-for="Password" class="form-input" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="registration-password-help registration-password-status registration-password-advice" required />
+                <partial name="_PasswordToggle" model="@nameof(Model.Password)" />
+            </div>
+            <small class="registration-feedback" id="registration-password-help">Minimal 8 karakter. Utamakan frasa panjang yang unik dan hindari data diri.</small>
+            <div class="password-strength" data-password-strength data-strength="0" hidden>
+                <div class="password-strength__track" role="meter" aria-label="Perkiraan kekuatan kata sandi" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="Belum diisi">
+                    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+                </div>
+                <p class="password-strength__status" id="registration-password-status" data-password-strength-status role="status" aria-live="polite" aria-atomic="true">Perkiraan kekuatan: Belum diisi</p>
+                <p class="password-strength__advice" id="registration-password-advice" data-password-strength-advice>Gunakan kata sandi yang panjang dan unik.</p>
+            </div>
         </div>
         <div class="form-field">
             <label asp-for="ConfirmPassword">Konfirmasi kata sandi</label>
-            <input asp-for="ConfirmPassword" class="form-input" autocomplete="new-password" minlength="12" maxlength="128" required />
+            <div class="password-field" data-password-field>
+                <input asp-for="ConfirmPassword" class="form-input" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="registration-confirm-feedback" required />
+                <partial name="_PasswordToggle" model="@nameof(Model.ConfirmPassword)" />
+            </div>
+            <span asp-validation-for="ConfirmPassword" class="registration-feedback" id="registration-confirm-feedback" data-password-confirm-feedback aria-live="polite"></span>
         </div>
         <button class="button button--primary" type="submit">Daftar</button>
     </form>

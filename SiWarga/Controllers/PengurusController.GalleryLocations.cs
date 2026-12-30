@@ -42,6 +42,7 @@ public partial class PengurusController
         var saved = false;
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             var title = form.Title.Trim();
             var description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
             var takenOn = form.TakenOn!.Value.ToDateTime(TimeOnly.MinValue);
@@ -57,7 +58,11 @@ public partial class PengurusController
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.Title, title).SetProperty(x => x.Description, description)
                         .SetProperty(x => x.TakenOn, takenOn).SetProperty(x => x.PhotoPath, path), cancellationToken);
                 if (changed == 0) return Conflict("Foto sudah berubah atau dihapus. Muat ulang halaman sebelum menyimpan.");
+                db.Notifications.AddRange(Notice.Resident("gallery", "Dokumentasi kegiatan diperbarui", "Pengurus memperbarui foto atau keterangan kegiatan.", "/Warga/DenahGaleri"),
+                    Notice.Staff("gallery", "Dokumentasi kegiatan diperbarui", "Ada perubahan foto atau keterangan kegiatan.", "/Pengurus/Dokumentasi"));
+                await db.SaveChangesAsync(cancellationToken);
             }
+            await transaction.CommitAsync(cancellationToken);
             saved = true;
         }
         finally { if (!saved && newPath is not null) photoStorage.Delete(newPath); }

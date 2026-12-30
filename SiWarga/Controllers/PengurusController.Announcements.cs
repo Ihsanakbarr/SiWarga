@@ -52,6 +52,7 @@ public partial class PengurusController
             return View(form);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var title = form.Title.Trim();
         var body = form.Body.Trim();
         var publishedOn = form.PublishedOn!.Value.ToDateTime(TimeOnly.MinValue);
@@ -73,9 +74,13 @@ public partial class PengurusController
                 return NotFound();
             }
 
+            db.Notifications.AddRange(Notice.Resident("announcements", "Pengumuman diperbarui", "Pengurus memperbarui informasi pengumuman warga.", "/Warga/Pengumuman"),
+                Notice.Staff("announcements", "Pengumuman diperbarui", "Ada perubahan pada informasi pengumuman warga.", "/Pengurus/Pengumuman"));
+            await db.SaveChangesAsync(cancellationToken);
             TempData["AdminMessage"] = "Perubahan pengumuman tersimpan.";
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return RedirectToAction(nameof(Pengumuman));
     }
 

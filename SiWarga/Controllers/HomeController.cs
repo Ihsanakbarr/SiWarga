@@ -13,15 +13,19 @@ public class HomeController(SiWargaDbContext db, ILogger<HomeController> logger)
     {
         try
         {
-            return View(await db.LatestAnnouncements().Take(3)
-                .Select(item => new AnnouncementPreview(item.Title, item.PublishedOn)).ToListAsync(cancellationToken));
+            return View(new PublicHomeViewModel(await db.LatestAnnouncements().Take(3)
+                .Select(item => new AnnouncementPreview(item.Title, item.PublishedOn)).ToListAsync(cancellationToken),
+                await db.GalleryPhotos.AsNoTracking().OrderByDescending(x => x.TakenOn).ThenByDescending(x => x.Id).Take(4).ToListAsync(cancellationToken)));
         }
         catch (SqlException exception)
         {
             logger.LogWarning(exception, "Database pengumuman beranda tidak dapat diakses.");
-            return View();
+            return View(new PublicHomeViewModel([], [], false));
         }
     }
+
+    public async Task<IActionResult> Dokumentasi(CancellationToken ct) =>
+        View(await db.GalleryPhotos.AsNoTracking().OrderByDescending(x => x.TakenOn).ThenByDescending(x => x.Id).ToListAsync(ct));
 
     public IActionResult Denah()
     {
