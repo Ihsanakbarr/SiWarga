@@ -63,6 +63,8 @@ public partial class PengurusController
                 .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Status, ResidentStatus.Active), cancellationToken);
         }
 
+        db.Notifications.Add(Notice.Resident("accounts", "Pembaruan verifikasi akun", keputusan == AccountStatus.Approved ? "Akun warga Anda telah disetujui." : "Pendaftaran akun belum disetujui.", "/Account/Pengaturan", residentId));
+        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         TempData["AdminMessage"] = keputusan == AccountStatus.Approved ? "Akun warga disetujui." : "Pendaftaran akun ditolak.";
         return RedirectToAction(nameof(VerifikasiAkun), new { status = keputusan });

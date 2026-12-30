@@ -7,21 +7,22 @@ namespace SiWarga.Data;
 
 public static class DatabaseSetup
 {
-    public static async Task RunAsync(IServiceProvider services, bool createAdmin)
+    public static async Task RunAsync(IServiceProvider services, bool createAdmin, bool createSuperadmin = false)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SiWargaDbContext>();
         await db.Database.MigrateAsync();
         Console.WriteLine("Database SiWarga dan tabel akun/warga siap.");
 
-        if (!createAdmin)
+        if (!createAdmin && !createSuperadmin)
         {
             return;
         }
 
-        Console.Write("Username Admin RT: ");
+        var role = createSuperadmin ? AccountRoles.Superadmin : AccountRoles.Admin;
+        Console.Write($"Username {role}: ");
         var username = Console.ReadLine()?.Trim().ToLowerInvariant() ?? "";
-        Console.Write("Email Admin RT: ");
+        Console.Write($"Email {role}: ");
         var email = Console.ReadLine()?.Trim().ToLowerInvariant() ?? "";
         var validationError = AccountInputRules.UsernameError(username) ?? AccountInputRules.EmailError(email);
         if (validationError is not null)
@@ -34,25 +35,25 @@ public static class DatabaseSetup
             throw new InvalidOperationException("Username atau email sudah digunakan.");
         }
 
-        Console.Write("Kata sandi Admin RT (12–128 karakter): ");
+        Console.Write($"Kata sandi {role} (8–128 karakter): ");
         var password = ReadPassword();
-        if (password.Length is < 12 or > 128)
+        if (password.Length is < 8 or > 128)
         {
-            throw new InvalidOperationException("Kata sandi Admin RT harus 12–128 karakter.");
+            throw new InvalidOperationException($"Kata sandi {role} harus 8–128 karakter.");
         }
 
         var admin = new UserAccount
         {
             Username = username,
             Email = email,
-            RoleId = await db.Roles.Where(x => x.Name == AccountRoles.Admin).Select(x => x.Id).SingleAsync(),
+            RoleId = await db.Roles.Where(x => x.Name == role).Select(x => x.Id).SingleAsync(),
             Status = AccountStatus.Approved
         };
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<UserAccount>>();
         admin.PasswordHash = hasher.HashPassword(admin, password);
         db.Users.Add(admin);
         await db.SaveChangesAsync();
-        Console.WriteLine($"Akun Admin RT '{username}' berhasil dibuat.");
+        Console.WriteLine($"Akun {role} '{username}' berhasil dibuat.");
     }
 
     private static string ReadPassword()

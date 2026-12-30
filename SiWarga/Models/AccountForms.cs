@@ -35,9 +35,15 @@ public class ResidentForm : IValidatableObject
     [StringLength(500)]
     public string Address { get; set; } = "";
 
+    private string phone = "";
+
     [Required(ErrorMessage = "Masukkan nomor telepon.")]
-    [RegularExpression("[+]?[0-9]{8,14}", ErrorMessage = "Masukkan nomor telepon yang valid.")]
-    public string Phone { get; set; } = "";
+    [RegularExpression("[+]?[0-9]{8,14}", ErrorMessage = "Nomor telepon harus 8–14 angka; tanda + hanya boleh di awal. Contoh: 081234567890 atau +6281234567890.")]
+    public string Phone
+    {
+        get => phone;
+        set => phone = AccountInputRules.NormalizePhone(value);
+    }
 
     [Required(ErrorMessage = "Masukkan tanggal lahir.")]
     [DataType(DataType.Date)]
@@ -63,7 +69,7 @@ public sealed class RegistrationForm : ResidentForm
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "Masukkan kata sandi.")]
-    [StringLength(128, MinimumLength = 12, ErrorMessage = "Gunakan 12–128 karakter untuk kata sandi.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Gunakan 8–128 karakter untuk kata sandi.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 

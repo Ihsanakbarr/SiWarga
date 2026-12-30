@@ -11,7 +11,7 @@ using SiWarga.Models;
 
 namespace SiWarga.Controllers;
 
-public sealed class AccountController(
+public sealed partial class AccountController(
     SiWargaDbContext db,
     IPasswordHasher<UserAccount> passwords,
     ILogger<AccountController> logger) : Controller
@@ -29,12 +29,12 @@ public sealed class AccountController(
         }
 
         var username = form.Username.Trim().ToLowerInvariant();
-        var selectedRole = form.LoginRole == "admin" ? AccountRoles.Admin : AccountRoles.Resident;
+        var staffLogin = form.LoginRole == "admin";
         try
         {
             var account = await db.Users.Include(x => x.Role).Include(x => x.Resident)
                 .SingleOrDefaultAsync(x => x.Username == username, cancellationToken);
-            if (account is null || account.Role.Name != selectedRole ||
+            if (account is null || (staffLogin ? !SiWarga.Security.StaffPermissions.IsStaff(account.Role.Name) : account.Role.Name != AccountRoles.Resident) ||
                 passwords.VerifyHashedPassword(account, account.PasswordHash, form.Password) == PasswordVerificationResult.Failed)
             {
                 ModelState.AddModelError("", "Username, kata sandi, atau peran tidak cocok.");
@@ -42,7 +42,7 @@ public sealed class AccountController(
             }
 
             if (account.Status != AccountStatus.Approved ||
-                (selectedRole == AccountRoles.Resident && account.Resident?.Status != ResidentStatus.Active))
+                (account.Role.Name == AccountRoles.Resident && account.Resident?.Status != ResidentStatus.Active))
             {
                 ModelState.AddModelError("", account.Status == AccountStatus.Pending
                     ? "Akun masih menunggu verifikasi Admin RT."
@@ -67,7 +67,7 @@ public sealed class AccountController(
                 return LocalRedirect(form.ReturnUrl!);
             }
 
-            return RedirectToAction("Dashboard", selectedRole == AccountRoles.Admin ? "Pengurus" : "Warga");
+            return RedirectToAction("Dashboard", staffLogin ? "Pengurus" : "Warga");
         }
         catch (SqlException exception)
         {
@@ -143,11 +143,9 @@ public sealed class AccountController(
 
             var resident = await db.Residents.SingleOrDefaultAsync(x => x.Nik == form.Nik, cancellationToken);
             if (resident is not null &&
-                (resident.Status == ResidentStatus.Inactive || resident.BirthDate != form.BirthDate ||
-                 !string.Equals(resident.Name, form.Name.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                 await db.Users.AnyAsync(x => x.ResidentId == resident.Id && x.Status != AccountStatus.Rejected, cancellationToken)))
+                await db.Users.AnyAsync(x => x.ResidentId == resident.Id && x.Status != AccountStatus.Rejected, cancellationToken))
             {
-                ModelState.AddModelError("", "Data NIK tidak bisa digunakan untuk pendaftaran ini. Hubungi Admin RT.");
+                ModelState.AddModelError(nameof(form.Nik), "NIK sudah digunakan oleh akun yang terdaftar. Gunakan akun tersebut atau hubungi Admin RT untuk memeriksa statusnya.");
                 return View(form);
             }
 
@@ -179,7 +177,9 @@ public sealed class AccountController(
             account.PasswordHash = passwords.HashPassword(account, form.Password);
             db.Users.Add(account);
             await db.SaveChangesAsync(cancellationToken);
-            TempData["AccountMessage"] = "Pendaftaran tersimpan. Akun bisa dipakai setelah diverifikasi Admin RT.";
+            TempData["AccountMessage"] = resident is null
+                ? "Pendaftaran tersimpan. Akun bisa dipakai setelah diverifikasi Admin RT."
+                : "Pendaftaran tersimpan. NIK sudah ada pada data RT; data warga tetap mengikuti catatan RT. Akun menunggu verifikasi Admin RT.";
             return RedirectToAction(nameof(Login));
         }
         catch (DbUpdateException exception) when (SiWargaDbContext.IsDuplicate(exception))

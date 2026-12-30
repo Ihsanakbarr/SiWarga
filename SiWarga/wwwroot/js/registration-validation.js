@@ -3,6 +3,23 @@ const registrationForm = document.querySelector("form[data-account-check-url]");
 if (registrationForm) {
   const token = registrationForm.elements.namedItem("__RequestVerificationToken").value;
 
+  const phone = registrationForm.elements.namedItem("Phone");
+  const phoneFeedback = document.getElementById("registration-phone-feedback");
+  if (phone instanceof HTMLInputElement && phoneFeedback) {
+    const phoneError = "Nomor telepon harus 8–14 angka; tanda + hanya boleh di awal. Contoh: 081234567890 atau +6281234567890.";
+    const validatePhone = () => {
+      const normalized = phone.value.replace(/[\s()\-]/gu, "");
+      const invalid = normalized.length > 0 && !/^\+?[0-9]{8,14}$/u.test(normalized);
+      phone.setCustomValidity(invalid ? phoneError : "");
+      phone.setAttribute("aria-invalid", String(invalid));
+      phoneFeedback.textContent = invalid ? phoneError : "";
+      phoneFeedback.classList.toggle("field-validation-error", invalid);
+      return normalized;
+    };
+    phone.addEventListener("input", validatePhone);
+    phone.addEventListener("blur", () => { phone.value = validatePhone(); });
+  }
+
   for (const field of ["Username", "Email"]) {
     const input = registrationForm.elements.namedItem(field);
     const feedback = document.getElementById(input.getAttribute("aria-describedby"));

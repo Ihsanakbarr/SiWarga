@@ -36,6 +36,9 @@ public static class AccountRoles
     public const string Admin = "Admin RT";
     public const string Treasurer = "Bendahara RT";
     public const string Superadmin = "Superadmin";
+    public const string Inventory = "Pengurus Inventaris";
+    public const string Secretary = "Sekretaris";
+    public const string Staff = Admin + "," + Treasurer + "," + Superadmin + "," + Inventory + "," + Secretary;
 }
 
 public static class AccountStatus

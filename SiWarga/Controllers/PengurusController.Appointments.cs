@@ -34,12 +34,16 @@ public partial class PengurusController
         if (form.Date is { } date && form.Time is { } time && form.Status is "pending" or "approved" && date.ToDateTime(time) <= DateTime.UtcNow.AddHours(7))
             ModelState.AddModelError("", "Jadwal yang diajukan atau disetujui harus setelah waktu sekarang (WIB).");
         if (!ModelState.IsValid) return View(form);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var changed = await db.Appointments.Where(x => x.Id == form.Id && x.Status == form.OriginalStatus)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.Date, form.Date!.Value).SetProperty(x => x.Time, form.Time!.Value)
                     .SetProperty(x => x.Status, form.Status), cancellationToken);
             if (changed == 0) return Conflict("Pengajuan sudah berubah. Muat ulang halaman.");
+            var residentId = await db.Users.Where(x => x.Id == item.UserId).Select(x => x.ResidentId).SingleAsync(cancellationToken);
+            if (residentId is not null) db.Notifications.Add(Notice.Resident("appointments", "Pembaruan janji temu", "Jadwal atau status janji temu Anda telah diperbarui.", "/Warga/JanjiTemu", residentId));
+            await db.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
         }
         catch (Microsoft.Data.SqlClient.SqlException exception) when (exception.Number is 2601 or 2627)
         {

@@ -6,6 +6,11 @@ namespace SiWarga.Models;
 
 public static partial class AccountInputRules
 {
+    public static string NormalizePhone(string? value) => PhoneSeparators().Replace(value ?? "", "");
+
+    [GeneratedRegex(@"[\s()\-]")]
+    private static partial Regex PhoneSeparators();
+
     private static readonly string[] BlockedFragments =
     [
         "kontol", "memek", "ngentot", "jancok", "bangsat", "bajingan", "anjing", "pelacur",

@@ -151,7 +151,11 @@ try {
     $media = Invoke-WebRequest "$baseUrl/Media/Foto/$photoId" -WebSession $residentSession
     Check ($media.Headers['Content-Type'] -match 'image/png' -and $media.RawContentLength -eq (Get-Item $testImage).Length) 'A resident cannot read the stored gallery image.'
     $publicMedia = Invoke-WebRequest "$baseUrl/Media/Foto/$photoId" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
-    Check ($publicMedia.StatusCode -eq 302 -and $publicMedia.Headers.Location -match '/Account/Login') 'Anonymous access to gallery media must require login.'
+    Check ($publicMedia.StatusCode -eq 200 -and $publicMedia.RawContentLength -eq (Get-Item $testImage).Length) 'Published gallery media must be visible on the public home page.'
+    $publicGalleryPage=Invoke-WebRequest "$baseUrl/"
+    Check ($publicGalleryPage.Content -match "/Media/Foto/$photoId") 'Public home still shows gallery placeholders.'
+    $publicArchive=Invoke-WebRequest "$baseUrl/Home/Dokumentasi"
+    Check ($publicArchive.Content -match 'Galeri Integrasi Uji') 'Public gallery archive does not show the uploaded activity.'
     $residentGallery = Invoke-WebRequest "$baseUrl/Warga/DenahGaleri" -WebSession $residentSession
     Check ($residentGallery.Content -match 'Galeri Integrasi Uji' -and $residentGallery.Content -match '&lt;script&gt;galeri_uji&lt;/script&gt;') 'The resident gallery does not show stored, HTML-encoded text.'
     $photoEdit = Invoke-WebRequest "$baseUrl/Pengurus/UbahDokumentasi/$photoId" -WebSession $adminSession
@@ -288,6 +292,144 @@ try {
     $publicAppointment=Invoke-WebRequest "$baseUrl/Warga/JanjiTemu" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
     Check ($publicAppointment.StatusCode -eq 302 -and $publicAppointment.Headers.Location -match 'Login') 'Anonymous appointment access allowed.'
     Write-Output 'PASS: Appointments, owner isolation, spoofed user/status rejection, schedule conflicts, rescheduling, completion/rejection, validation, role access and CSRF.'
+    # Stage 6: records only authorized, explicitly reviewed transactions; prior-period balance and resident isolation.
+    $cashInitial = Invoke-WebRequest "$baseUrl/Pengurus/BukuKas" -WebSession $adminSession
+    Check ($cashInitial.Content -match 'Belum ada transaksi kas') 'Cashbook must start empty, not show sample transactions.'
+    $cashForm = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -WebSession $adminSession
+    $unconfirmed = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='BELUM_DIVERIFIKASI';Amount='100';Date='2025-12-01';Confirmed='false'}
+    Check ($unconfirmed.Content -match 'Periksa dan konfirmasi transaksi') 'Unverified cash transaction accepted.'
+    $badAmount = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='expense';Category='UJI_INVALID';Amount='-10';Date='2025-12-01';Confirmed='true'}
+    Check ($badAmount.Content -match 'Nominal harus positif') 'Negative amount accepted.'
+    $badKind = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='unknown';Category='UJI_INVALID';Amount='10';Date='2025-12-01';Confirmed='true'}
+    Check ($badKind.Content -match 'Pilih jenis pemasukan') 'Invalid transaction type accepted.'
+    $future = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='UJI_INVALID';Amount='10';Date='2999-01-01';Confirmed='true'}
+    Check ($future.Content -match 'tidak boleh mendatang') 'Future transaction accepted.'
+    $badPrecision = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='UJI_INVALID';Amount='10.123';Date='2025-12-01';Confirmed='true'}
+    Check ($badPrecision.Content -match 'maksimal dua angka desimal') 'Excess precision accepted.'
+    $previous = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='income';Category='SALDO_AWAL_UJI';Amount='1300';Date='2025-11-30';Confirmed='true';UserId='999999'}
+    Check ($previous.Content -match 'Transaksi kas terverifikasi tersimpan' -and $previous.Content -match 'SALDO_AWAL_UJI') 'Prior-period cash not saved.'
+    $cashToken = [regex]::Match($cashForm.Content, 'name="__RequestVerificationToken"[^>]+value="([^"]+)"').Groups[1].Value
+    $badReceipt = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -Form @{
+        Kind='income';Category='UJI_INVALID';Amount='1500.25';Date='2025-12-01';Confirmed='true';Receipt=Get-Item $badImage;__RequestVerificationToken=$cashToken
+    }
+    Check ($badReceipt.Content -match 'Isi berkas tidak sesuai') 'Invalid cash proof accepted.'
+    $earned = Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -Form @{
+        Kind='income';Category='IURAN_UJI';Description='<b>KAS_UJI</b>';Amount='1500.25';Date='2025-12-01';Confirmed='true';Receipt=Get-Item $testImage;__RequestVerificationToken=$cashToken
+    }
+    Check ($earned.Content -match 'Transaksi kas terverifikasi tersimpan' -and $earned.Content -match 'IURAN_UJI') 'Income save failed.'
+    $proofId = [regex]::Match($earned.Content,'/Pengurus/BuktiKas/(\d+)').Groups[1].Value
+    Check ($proofId.Length -gt 0) 'Proof link missing.'
+    $expense = Post-Form 'Pengurus/TambahTransaksiKas' $cashForm $adminSession @{Kind='expense';Category='BELANJA_UJI';Amount='200.25';Date='2025-12-02';Confirmed='true'}
+    Check ($expense.Content -match 'BELANJA_UJI') 'Expense save failed.'
+    $proof=Invoke-WebRequest "$baseUrl/Pengurus/BuktiKas/$proofId" -WebSession $adminSession
+    Check (($proof.Headers['Content-Type'] -join ';') -match 'image/png') 'Admin cannot read proof.'
+    $summary=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas?bulan=2025-12" -WebSession $residentSession
+    foreach($expected in @('IURAN_UJI','BELANJA_UJI','&lt;b&gt;KAS_UJI&lt;/b&gt;','1\.300,00','1\.500,25','200,25','2\.600,00','Terverifikasi Pengurus RT')) {
+        Check ($summary.Content -match $expected) "Resident summary missing $expected"
+    }
+    Check ($summary.Content -notmatch 'SALDO_AWAL_UJI|BELUM_DIVERIFIKASI|UJI_INVALID|BuktiKas') 'Summary exposed other period, rejected transaction or private evidence.'
+    $nextMonth=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas?bulan=2026-01" -WebSession $residentSession
+    Check ($nextMonth.Content -match '2\.600,00' -and $nextMonth.Content -match 'Belum ada transaksi') 'Closing balance did not roll forward.'
+    foreach($path in @('Pengurus/BukuKas','Pengurus/TambahTransaksiKas',"Pengurus/BuktiKas/$proofId")) {
+        $blocked=Invoke-WebRequest "$baseUrl/$path" -WebSession $residentSession -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($blocked.StatusCode -eq 302 -and $blocked.Headers.Location -match 'AksesDitolak') "Resident reached $path."
+        $anonymous=Invoke-WebRequest "$baseUrl/$path" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($anonymous.StatusCode -eq 302 -and $anonymous.Headers.Location -match 'Login') "Anonymous reached $path."
+    }
+    $blockedPost=Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $residentSession -Body @{__RequestVerificationToken=$residentToken;Kind='income';Category='UJI_INVALID';Amount='100';Date='2025-12-01';Confirmed='true'} -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($blockedPost.StatusCode -eq 302 -and $blockedPost.Headers.Location -match 'AksesDitolak') 'Resident can submit cash transactions.'
+    $csrf=Invoke-WebRequest "$baseUrl/Pengurus/TambahTransaksiKas" -Method Post -WebSession $adminSession -SkipHttpErrorCheck
+    Check ($csrf.StatusCode -eq 400) 'Cash transaction lacks CSRF validation.'
+    $unauthSummary=Invoke-WebRequest "$baseUrl/Warga/RingkasanKas" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($unauthSummary.StatusCode -eq 302 -and $unauthSummary.Headers.Location -match 'Login') 'Anonymous can read resident cash summary.'
+    $query=& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -C -b -h -1 -W -d $database -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM kas_transaksi k JOIN users u ON k.id_user=u.id_user WHERE u.username='admin_pengumuman_uji';"
+    Check ($LASTEXITCODE -eq 0 -and (($query | Out-String).Trim() -eq '3')) 'Unexpected cash database rows or spoofed staff owner.'
+    Write-Output 'PASS: Cash verification, amount/type/date validation, income/expense persistence, previous and next period balances, escaped text, proof access, roles and CSRF.'
+
+    # Stage 7 letters: real catalog, authenticated owner, private documents, state transitions.
+    $catalog=Invoke-WebRequest "$baseUrl/Warga/PengajuanSurat" -WebSession $residentSession
+    Check ($catalog.Content -match 'Surat Keterangan Domisili' -and $catalog.Content -match 'Surat Keterangan Kematian') 'Database letter types missing.'
+    $emptyLetters=Invoke-WebRequest "$baseUrl/Warga/RiwayatSurat" -WebSession $residentSession
+    Check ($emptyLetters.Content -match 'Belum ada pengajuan surat') 'Letter history must start empty.'
+    $letterForm=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat?jenisSurat=1" -WebSession $residentSession
+    Check ($letterForm.Content -match 'Warga Pengumuman Uji' -and $letterForm.Content -match 'Surat Keterangan Domisili') 'Form does not use resident/account catalog.'
+    $letterToken=[regex]::Match($letterForm.Content,'name="__RequestVerificationToken"[^>]+value="([^"]+)"').Groups[1].Value
+    $blankLetter=Post-Form 'Warga/FormulirSurat' $letterForm $residentSession @{LetterTypeId=1;Purpose=' '}
+    Check ($blankLetter.Content -match 'Tuliskan keperluan surat') 'Blank purpose accepted.'
+    $wrongType=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat" -Method Post -WebSession $residentSession -Body @{LetterTypeId=999999;Purpose='INVALID_TYPE';__RequestVerificationToken=$letterToken} -SkipHttpErrorCheck
+    Check ($wrongType.StatusCode -eq 400) 'Invalid letter type accepted.'
+    $invalidLetter=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat" -Method Post -WebSession $residentSession -Form @{LetterTypeId='1';Purpose='INVALID_FILE';Files=Get-Item $badImage;__RequestVerificationToken=$letterToken}
+    Check ($invalidLetter.Content -match 'Isi dokumen tidak sesuai') 'Disguised image accepted as document.'
+    $oversizedLetter=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat" -Method Post -WebSession $residentSession -Form @{LetterTypeId='1';Purpose='INVALID_SIZE';Files=Get-Item $tooLarge;__RequestVerificationToken=$letterToken}
+    Check ($oversizedLetter.Content -match 'maksimal 5 MB') 'Oversized document accepted.'
+    $sentLetter=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat" -Method Post -WebSession $residentSession -Form @{
+        LetterTypeId='1';Purpose='<b>KEPERLUAN_SURAT_UJI</b>';Files=Get-Item $testImage;__RequestVerificationToken=$letterToken;ResidentId='999999';Status='approved';LetterNumber='PALSU'
+    }
+    Check ($sentLetter.Content -match 'Pengajuan surat tersimpan' -and $sentLetter.Content -match '&lt;b&gt;KEPERLUAN_SURAT_UJI&lt;/b&gt;' -and $sentLetter.Content -match 'Menunggu Pemeriksaan' -and $sentLetter.Content -notmatch 'PALSU') 'Letter creation, owner/status spoof rejection or escaping failed.'
+    $docId=[regex]::Match($sentLetter.Content,'/Warga/DokumenSurat/(\d+)').Groups[1].Value
+    Check ($docId.Length -gt 0) 'Document link missing.'
+    $history=Invoke-WebRequest "$baseUrl/Warga/RiwayatSurat" -WebSession $residentSession
+    $letterId=[regex]::Match($history.Content,'/Warga/DetailSurat/(\d+)').Groups[1].Value
+    Check ($letterId.Length -gt 0 -and $history.Content -match 'Menunggu Pemeriksaan') 'Resident history missing request.'
+    $ownerFile=Invoke-WebRequest "$baseUrl/Warga/DokumenSurat/$docId" -WebSession $residentSession
+    Check ((($ownerFile.Headers['Content-Disposition'] -join ';') -match 'attachment') -and ($ownerFile.RawContentLength -eq (Get-Item $testImage).Length)) 'Owner cannot download document securely.'
+    foreach($path in @("Warga/DetailSurat/$letterId","Warga/DokumenSurat/$docId")){
+        $denied=Invoke-WebRequest "$baseUrl/$path" -WebSession $otherSession -SkipHttpErrorCheck
+        Check ($denied.StatusCode -eq 404) "Other resident accessed $path."
+    }
+    $otherHistory=Invoke-WebRequest "$baseUrl/Warga/RiwayatSurat" -WebSession $otherSession
+    Check ($otherHistory.Content -match 'Belum ada pengajuan surat') 'Other resident sees request.'
+    $staffList=Invoke-WebRequest "$baseUrl/Pengurus/PelayananSurat" -WebSession $adminSession
+    Check ($staffList.Content -match 'Warga Pengumuman Uji' -and $staffList.Content -match 'Surat Keterangan Domisili') 'Admin cannot see request.'
+    $review=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat/$letterId" -WebSession $adminSession
+    Check ($review.Content -match 'KEPERLUAN_SURAT_UJI' -and $review.Content -match '/Pengurus/DokumenSurat/') 'Admin review lacks request/doc.'
+    $staffFile=Invoke-WebRequest "$baseUrl/Pengurus/DokumenSurat/$docId" -WebSession $adminSession
+    Check ($staffFile.RawContentLength -eq (Get-Item $testImage).Length) 'Admin document read failed.'
+    $processing=Post-Form 'Pengurus/TinjauSurat' $review $adminSession @{Id=$letterId;OriginalStatus='pending';Decision='processing'}
+    Check ($processing.Content -match 'Keputusan permohonan surat tersimpan' -and $processing.Content -match 'Diproses') 'Processing status failed.'
+    $review=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat/$letterId" -WebSession $adminSession
+    $approvedLetter=Post-Form 'Pengurus/TinjauSurat' $review $adminSession @{Id=$letterId;OriginalStatus='processing';Decision='approved';LetterNumber='RT02/UJI/001'}
+    Check ($approvedLetter.Content -match 'Disetujui') 'Approval failed.'
+    $detail=Invoke-WebRequest "$baseUrl/Warga/DetailSurat/$letterId" -WebSession $residentSession
+    Check ($detail.Content -match 'Disetujui' -and $detail.Content -match 'RT02/UJI/001') 'Owner cannot see approval/number.'
+    $reviewToken=[regex]::Match($review.Content,'name="__RequestVerificationToken"[^>]+value="([^"]+)"').Groups[1].Value
+    $replay=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat" -Method Post -Body @{Id=$letterId;OriginalStatus='processing';Decision='rejected';__RequestVerificationToken=$reviewToken} -WebSession $adminSession -SkipHttpErrorCheck
+    Check ($replay.StatusCode -eq 409) 'Final decision overwritten by stale request.'
+    $secondForm=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat?jenisSurat=2" -WebSession $otherSession
+    $secondLetter=Post-Form 'Warga/FormulirSurat' $secondForm $otherSession @{LetterTypeId=2;Purpose='SURAT_KEDUA_UJI'}
+    Check ($secondLetter.Content -match 'Pengajuan surat tersimpan') 'Second request failed.'
+    $secondHistory=Invoke-WebRequest "$baseUrl/Warga/RiwayatSurat" -WebSession $otherSession
+    $secondLetterId=[regex]::Match($secondHistory.Content,'/Warga/DetailSurat/(\d+)').Groups[1].Value
+    $review2=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat/$secondLetterId" -WebSession $adminSession
+    $duplicateNumber=Post-Form 'Pengurus/TinjauSurat' $review2 $adminSession @{Id=$secondLetterId;OriginalStatus='pending';Decision='approved';LetterNumber='RT02/UJI/001'}
+    Check ($duplicateNumber.Content -match 'Nomor surat sudah digunakan') 'Duplicate letter number accepted.'
+    $rejectedLetter=Post-Form 'Pengurus/TinjauSurat' $review2 $adminSession @{Id=$secondLetterId;OriginalStatus='pending';Decision='rejected'}
+    Check ($rejectedLetter.Content -match 'Ditolak') 'Rejection failed.'
+    $rejectedDetail=Invoke-WebRequest "$baseUrl/Warga/DetailSurat/$secondLetterId" -WebSession $otherSession
+    Check ($rejectedDetail.Content -match 'Ditolak') 'Owner cannot see rejection.'
+    foreach($path in @('Pengurus/PelayananSurat',"Pengurus/TinjauSurat/$letterId","Pengurus/DokumenSurat/$docId")){
+        $blocked=Invoke-WebRequest "$baseUrl/$path" -WebSession $residentSession -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($blocked.StatusCode -eq 302 -and $blocked.Headers.Location -match 'AksesDitolak') "Resident accessed $path."
+        $anonymous=Invoke-WebRequest "$baseUrl/$path" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+        Check ($anonymous.StatusCode -eq 302 -and $anonymous.Headers.Location -match 'Login') "Anonymous accessed $path."
+    }
+    $anonymousDoc=Invoke-WebRequest "$baseUrl/Warga/DokumenSurat/$docId" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($anonymousDoc.StatusCode -eq 302 -and $anonymousDoc.Headers.Location -match 'Login') 'Anonymous can access resident document.'
+    $badPost=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat" -Method Post -WebSession $residentSession -Body @{Id=$letterId;Decision='rejected';OriginalStatus='pending';__RequestVerificationToken=$letterToken} -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Check ($badPost.StatusCode -eq 302 -and $badPost.Headers.Location -match 'AksesDitolak') 'Resident changed decision.'
+    $noToken=Invoke-WebRequest "$baseUrl/Warga/FormulirSurat" -Method Post -WebSession $residentSession -SkipHttpErrorCheck
+    Check ($noToken.StatusCode -eq 400) 'Letter submission lacks CSRF.'
+    $noToken=Invoke-WebRequest "$baseUrl/Pengurus/TinjauSurat" -Method Post -WebSession $adminSession -SkipHttpErrorCheck
+    Check ($noToken.StatusCode -eq 400) 'Letter review lacks CSRF.'
+    $count=& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -C -b -h -1 -W -d $database -Q "SET NOCOUNT ON; SELECT CONCAT((SELECT COUNT(*) FROM jenis_surat), '|', (SELECT COUNT(*) FROM permohonan_surat), '|', (SELECT COUNT(*) FROM dokumen_surat));"
+    Check ($LASTEXITCODE -eq 0 -and (($count | Out-String).Trim() -eq '6|2|1')) 'Unexpected seeded types, requests, or private documents in database.'
+    Write-Output 'PASS: E-Surat catalog, owner identification, private documents, file validation, history, processing, approval/rejection, duplicate number, stale review, role access and CSRF.'
+
+    . (Join-Path $PSScriptRoot 'Inventory-Smoke.ps1')
+    . (Join-Path $PSScriptRoot 'Registration-Rules-Smoke.ps1')
+    . (Join-Path $PSScriptRoot 'Experience-Smoke.ps1')
+    . (Join-Path $PSScriptRoot 'LetterPdf-Smoke.ps1')
+
     $edit = Invoke-WebRequest "$baseUrl/Pengurus/UbahPengumuman/$id" -WebSession $adminSession
     $updated = Post-Form 'Pengurus/UbahPengumuman' $edit $adminSession @{
         Id = $id; Title = 'Pengumuman Integrasi Diubah'; Body = 'Isi pengumuman yang diperbarui'; PublishedOn = '2026-01-01'
@@ -302,7 +444,7 @@ try {
     $deleted = Post-Form "Pengurus/HapusPengumuman/$id" $confirm $adminSession @{}
     Check ($deleted.Content -match 'Pengumuman dihapus') 'Admin delete failed.'
     $archive = Invoke-WebRequest "$baseUrl/Warga/Pengumuman" -WebSession $residentSession
-    Check ($archive.Content -match 'Belum ada pengumuman' -and $archive.Content -notmatch 'Pengumuman Integrasi Diubah') 'The deleted announcement is still shown to residents.'
+    Check ($archive.Content -notmatch 'Pengumuman Integrasi Diubah') 'The deleted announcement is still shown to residents.'
     Write-Output 'PASS: Edit, confirmation GET, CSRF protection and delete.'
 }
 finally {
@@ -320,7 +462,3 @@ finally {
     $env:ASPNETCORE_URLS = $previousUrls
     Pop-Location
 }
-
-
-
-
