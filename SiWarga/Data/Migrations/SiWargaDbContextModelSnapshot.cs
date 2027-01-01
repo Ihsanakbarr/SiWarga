@@ -6,7 +6,46 @@ namespace SiWarga.Data.Migrations;
 [DbContext(typeof(SiWargaDbContext))]
 internal sealed class SiWargaDbContextModelSnapshot : ModelSnapshot
 {
-    protected override void BuildModel(ModelBuilder modelBuilder) => BuildLetterPdfModel(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => BuildSapaChatModel(modelBuilder);
+
+    internal static void BuildSapaChatModel(ModelBuilder model)
+    {
+        BuildLetterPdfModel(model);
+        model.Entity("SiWarga.Data.ChatConversation", x =>
+        {
+            x.ToTable("chat_conversations");
+            x.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int").UseIdentityColumn();
+            x.Property<int>("OwnerUserId").HasColumnType("int");
+            x.Property<DateTime>("UpdatedAt").HasColumnType("datetime2");
+            x.HasKey("Id"); x.HasIndex("OwnerUserId").IsUnique(); x.HasIndex("UpdatedAt", "Id");
+            x.HasOne("SiWarga.Data.UserAccount", "Owner").WithMany().HasForeignKey("OwnerUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        });
+        model.Entity("SiWarga.Data.ChatMessage", x =>
+        {
+            x.ToTable("chat_messages", t => t.HasCheckConstraint("CK_chat_messages_body", "LEN(LTRIM(RTRIM([Body]))) BETWEEN 1 AND 2000"));
+            x.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint").UseIdentityColumn();
+            x.Property<int>("ConversationId").HasColumnType("int");
+            x.Property<int>("SenderUserId").HasColumnType("int");
+            x.Property<Guid>("ClientMessageId").HasColumnType("uniqueidentifier");
+            x.Property<string>("Body").IsRequired().HasColumnType("nvarchar(2000)");
+            x.Property<DateTime>("SentAt").HasColumnType("datetime2");
+            x.Property<long>("NotificationId").HasColumnType("bigint");
+            x.HasKey("Id"); x.HasIndex("ConversationId", "Id"); x.HasIndex("SenderUserId", "ClientMessageId").IsUnique(); x.HasIndex("NotificationId").IsUnique();
+            x.HasOne("SiWarga.Data.ChatConversation", "Conversation").WithMany().HasForeignKey("ConversationId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            x.HasOne("SiWarga.Data.UserAccount", "Sender").WithMany().HasForeignKey("SenderUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            x.HasOne("SiWarga.Data.AppNotification", "Notification").WithMany().HasForeignKey("NotificationId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        });
+        model.Entity("SiWarga.Data.ChatRead", x =>
+        {
+            x.ToTable("chat_reads");
+            x.Property<int>("ConversationId").HasColumnType("int");
+            x.Property<int>("UserId").HasColumnType("int");
+            x.Property<long>("LastMessageId").HasColumnType("bigint");
+            x.HasKey("ConversationId", "UserId"); x.HasIndex("UserId");
+            x.HasOne("SiWarga.Data.ChatConversation", "Conversation").WithMany().HasForeignKey("ConversationId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            x.HasOne("SiWarga.Data.UserAccount", "User").WithMany().HasForeignKey("UserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+        });
+    }
 
     internal static void BuildLetterPdfModel(ModelBuilder modelBuilder)
     {

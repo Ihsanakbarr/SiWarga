@@ -17,6 +17,7 @@
         ("Buku Kas", "cash", "BukuKas"),
         ("Data Bansos", "aid", "DataBansos"),
         ("Inventaris", "box", "Inventaris"),
+        ("Sapa Pak RT", "chat", "SapaPakRt"),
         ("Janji Temu", "calendar", "JanjiTemu"),
         ("Pengumuman", "announce", "Pengumuman"),
         ("Dokumentasi", "photo", "Dokumentasi"),
@@ -39,6 +40,7 @@
     {
         <link rel="stylesheet" href="~/css/admin-operations.css" asp-append-version="true" />
     }
+    @if (currentAction == "SapaPakRt") { <link rel="stylesheet" href="~/css/sapa-chat.css" asp-append-version="true" /> }
 </head>
 <body class="resident-dashboard-page admin-dashboard-page">
     <a class="skip-link" href="#dashboard-content">Lewati ke konten</a>
@@ -97,6 +99,9 @@
                                 case "box":
                                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8m-9 5v9" /></svg>
                                     break;
+                                case "chat":
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11a8 8 0 0 1-8 8H7l-4 3V11a9 9 0 0 1 18 0Z" /><path d="M7 10h10M7 14h6" /></svg>
+                                    break;
                                 case "calendar":
                                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16m-11 4h2v2H9z" /></svg>
                                     break;
@@ -146,5 +151,6 @@
     {
         <script src="~/js/admin-operations.js" asp-append-version="true" defer></script>
     }
+    @if (currentAction == "SapaPakRt") { <script src="~/js/sapa-chat.js" asp-append-version="true" defer></script> }
 </body>
 </html>

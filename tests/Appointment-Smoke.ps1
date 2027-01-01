@@ -247,7 +247,7 @@ try {
     $past=Post-Form 'Warga/JanjiTemu' $appointmentForm $residentSession @{Purpose='Uji'; Date='2000-01-01'; Time='10:00'}
     Check ($past.Content -match 'Pilih jadwal setelah') 'Past appointment accepted.'
     $blank=Post-Form 'Warga/JanjiTemu' $appointmentForm $residentSession @{Purpose=' '; Date=$appointmentDate; Time='10:00'}
-    Check ($blank.Content -match 'Tuliskan pertanyaan') 'Blank purpose accepted.'
+    Check ($blank.Content -match 'Tuliskan keperluan pertemuan') 'Blank purpose accepted.'
     $mine=Post-Form 'Warga/JanjiTemu' $appointmentForm $residentSession @{Purpose='<b>KEPERLUAN_PERTAMA</b>'; Date=$appointmentDate; Time='10:00'; UserId=999; Status='approved'}
     Check ($mine.Content -match 'Pengajuan tersimpan' -and $mine.Content -match '&lt;b&gt;KEPERLUAN_PERTAMA&lt;/b&gt;' -and $mine.Content -match 'Menunggu') 'Submission, encoding or trusted ownership failed.'
     $duplicate=Post-Form 'Warga/JanjiTemu' $appointmentForm $residentSession @{Purpose='Duplikat'; Date=$appointmentDate; Time='10:00'}
@@ -429,6 +429,7 @@ try {
     . (Join-Path $PSScriptRoot 'Registration-Rules-Smoke.ps1')
     . (Join-Path $PSScriptRoot 'Experience-Smoke.ps1')
     . (Join-Path $PSScriptRoot 'LetterPdf-Smoke.ps1')
+    . (Join-Path $PSScriptRoot 'Chat-Smoke.ps1')
 
     $edit = Invoke-WebRequest "$baseUrl/Pengurus/UbahPengumuman/$id" -WebSession $adminSession
     $updated = Post-Form 'Pengurus/UbahPengumuman' $edit $adminSession @{

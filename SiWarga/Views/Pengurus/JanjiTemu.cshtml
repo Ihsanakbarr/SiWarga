@@ -1,9 +1,9 @@
 @using SiWarga.Data
 @using System.Globalization
 @model IReadOnlyList<Appointment>
-@{ Layout = "_AdminLayout"; ViewData["Title"] = "Sapa Pak RT & Janji Temu"; }
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "Janji Temu"; }
 <section class="admin-management">
-<header class="admin-dashboard-intro"><h1 class="resident-main__title">Sapa Pak RT &amp; Janji Temu</h1><p>Tinjau kebutuhan warga, tentukan jadwal, dan perbarui tindak lanjut.</p></header>
+<header class="admin-dashboard-intro"><h1 class="resident-main__title">Janji Temu</h1><p>Tinjau pengajuan jadwal pertemuan warga dan konfirmasikan waktunya.</p></header>
 @if (TempData["AdminMessage"] is string message) { <p role="status">@message</p> }
 <div class="admin-management__card admin-management__table-wrap"><table class="admin-management__table">
 <thead><tr><th>Warga</th><th>Jadwal (WIB)</th><th>Keperluan</th><th>Status</th><th>Aksi</th></tr></thead>

@@ -6,7 +6,7 @@ namespace SiWarga.Security;
 
 public static class StaffPermissions
 {
-    public static readonly string[] Modules = ["accounts", "residents", "letters", "appointments", "aid", "announcements", "gallery", "map", "inventory", "cash", "technical"];
+    public static readonly string[] Modules = ["accounts", "residents", "letters", "appointments", "chat", "aid", "announcements", "gallery", "map", "inventory", "cash", "technical"];
     public static bool IsStaff(string role) => role is AccountRoles.Admin or AccountRoles.Secretary or AccountRoles.Inventory or AccountRoles.Treasurer or AccountRoles.Superadmin;
     public static bool Allows(string role, string module) => Modules.Contains(module) && (role == AccountRoles.Admin || role switch
     {
@@ -22,6 +22,7 @@ public static class StaffPermissions
         "DataPenduduk" or "UbahPenduduk" => "residents",
         "PelayananSurat" or "TinjauSurat" or "DokumenSurat" or "SuratPdf" or "TerbitkanPdf" => "letters",
         "JanjiTemu" or "UbahJanjiTemu" => "appointments",
+        "SapaPakRt" => "chat",
         "DataBansos" or "UbahBansos" or "UbahPenerimaBansos" => "aid",
         "Pengumuman" or "UbahPengumuman" or "HapusPengumuman" => "announcements",
         "Dokumentasi" or "UbahDokumentasi" or "HapusDokumentasi" => "gallery",

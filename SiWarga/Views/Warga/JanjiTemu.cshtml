@@ -1,12 +1,12 @@
 @using System.Globalization
 @model ResidentAppointments
-@{ Layout = "_ResidentLayout"; ViewData["Title"] = "Sapa Pak RT & Janji Temu"; }
-<header class="resident-appointment-intro"><h1 class="resident-main__title">Sapa Pak RT &amp; Janji Temu</h1><p>Sampaikan pertanyaan atau kebutuhan Anda beserta usulan waktu pertemuan. Jadwal menunggu konfirmasi pengurus.</p></header>
+@{ Layout = "_ResidentLayout"; ViewData["Title"] = "Janji Temu"; }
+<header class="resident-appointment-intro"><h1 class="resident-main__title">Janji Temu</h1><p>Ajukan jadwal pertemuan dengan Ketua RT. Jadwal menunggu konfirmasi pengurus.</p></header>
 @if (TempData["AppointmentMessage"] is string message) { <p role="status">@message</p> }
 <section class="resident-appointment-card">
 <form asp-action="JanjiTemu" method="post" class="resident-appointment-form">
 <div asp-validation-summary="All" role="alert"></div>
-<div class="resident-appointment-field"><label for="Purpose">Pertanyaan / keperluan</label><textarea id="Purpose" name="Purpose" rows="4" required>@Model.Form.Purpose</textarea></div>
+<div class="resident-appointment-field"><label for="Purpose">Keperluan pertemuan</label><textarea id="Purpose" name="Purpose" rows="4" required>@Model.Form.Purpose</textarea></div>
 <div class="resident-appointment-field"><label for="Date">Usulan tanggal</label><input id="Date" name="Date" type="date" value="@Model.Form.Date?.ToString("yyyy-MM-dd")" required /></div>
 <div class="resident-appointment-field"><label for="Time">Usulan waktu (WIB)</label><input id="Time" name="Time" type="time" value="@Model.Form.Time?.ToString("HH:mm")" required /></div>
 <button class="resident-appointment-submit" type="submit">Kirim Pengajuan</button>

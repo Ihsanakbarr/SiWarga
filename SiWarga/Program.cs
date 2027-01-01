@@ -9,6 +9,8 @@ using SiWarga.Services;
 using SiWarga.Security;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var setupDatabase = args.Contains("--setup-db");
 var createAdmin = args.Contains("--create-admin");
@@ -34,6 +36,19 @@ builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAcco
 builder.Services.AddSingleton<PhotoStorage>();
 builder.Services.AddSingleton<LetterDocumentStorage>();
 builder.Services.AddScoped<AccountExperienceService>();
+builder.Services.AddScoped<SapaChatService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Terlalu banyak pesan. Tunggu sebentar lalu coba lagi." }, ct);
+    };
+    options.AddPolicy("chat-send", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
+});
 builder.Services.Configure<LetterPdfOptions>(builder.Configuration.GetSection("Letters"));
 builder.Services.AddSingleton<LetterPdfRenderer>();
 if (builder.Environment.IsDevelopment() && builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
@@ -102,6 +117,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

@@ -134,7 +134,7 @@ services.AddAuthorization();
 using var authorizationServices = services.BuildServiceProvider();
 var policyProvider = authorizationServices.GetRequiredService<IAuthorizationPolicyProvider>();
 var authorization = authorizationServices.GetRequiredService<IAuthorizationService>();
-foreach (var controller in new[] { typeof(PengurusController), typeof(WargaController), typeof(MediaController) })
+foreach (var controller in new[] { typeof(PengurusController), typeof(WargaController), typeof(MediaController), typeof(ChatController) })
 {
     var policy = await AuthorizationPolicy.CombineAsync(policyProvider, controller.GetCustomAttributes<AuthorizeAttribute>(inherit: true))
         ?? throw new InvalidOperationException("Controller is missing authorization: " + controller.Name);
@@ -145,6 +145,7 @@ foreach (var controller in new[] { typeof(PengurusController), typeof(WargaContr
         var permitted = (await authorization.AuthorizeAsync(new ClaimsPrincipal(identity), null, policy)).Succeeded;
         var expected = controller == typeof(PengurusController) ? SiWarga.Security.StaffPermissions.IsStaff(roleName)
             : controller == typeof(WargaController) ? roleName == AccountRoles.Resident
+            : controller == typeof(ChatController) ? roleName is AccountRoles.Resident or AccountRoles.Admin
             : roleName is AccountRoles.Resident or AccountRoles.Admin or AccountRoles.Secretary;
         if (permitted != expected)
             throw new InvalidOperationException($"Unexpected access for {roleName} to {controller.Name}.");
@@ -176,3 +177,14 @@ if (SiWarga.Security.StaffPermissions.ModuleForAction("SuratPdf") != "letters" |
     SiWarga.Security.StaffPermissions.ModuleForAction("TerbitkanPdf") != "letters")
     throw new InvalidOperationException("New PDF routes must use the letter module permissions.");
 Console.WriteLine("Issued PDF schema and route permissions passed.");
+
+if (SiWarga.Security.StaffPermissions.ModuleForAction("SapaPakRt") != "chat" ||
+    !SiWarga.Security.StaffPermissions.Allows(AccountRoles.Admin, "chat") ||
+    SiWarga.Security.StaffPermissions.Allows(AccountRoles.Secretary, "chat"))
+    throw new InvalidOperationException("Sapa Pak RT must have its own Chairman-only module.");
+var chatUpgrade = db.GetService<IMigrator>().GenerateScript("20261230000100_LetterPdf", "20270101000100_SapaChat");
+foreach (var fragment in new[] { "CREATE TABLE [chat_conversations]", "CREATE TABLE [chat_messages]", "CREATE TABLE [chat_reads]" })
+    if (!chatUpgrade.Contains(fragment, StringComparison.Ordinal)) throw new InvalidOperationException("Missing chat table: " + fragment);
+if (chatUpgrade.Contains("ALTER TABLE", StringComparison.Ordinal) || chatUpgrade.Contains("DROP TABLE", StringComparison.Ordinal))
+    throw new InvalidOperationException("Chat migration must preserve existing operational data.");
+Console.WriteLine("Separate chat schema and Chairman-only module passed.");

@@ -101,6 +101,7 @@
     try { await refresh(false); } finally { polling = false; }
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  document.addEventListener("siwarga:notifications-changed", poll);
   let interval = null;
   const resumePolling = () => {
     if (interval === null) interval = window.setInterval(poll, 30000);

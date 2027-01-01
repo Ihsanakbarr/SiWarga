@@ -16,6 +16,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] | SiWarga</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (currentAction == "SapaPakRt") { <link rel="stylesheet" href="~/css/sapa-chat.css" asp-append-version="true" /> }
 </head>
 <body class="resident-dashboard-page">
     <a class="skip-link" href="#dashboard-content">Lewati ke konten</a>
@@ -53,6 +54,10 @@
                     <a class="resident-sidebar__item @(letterHistoryActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="RiwayatSurat" aria-current="@(letterHistoryActive ? "page" : null)" title="Riwayat Surat">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 4v4h4m5-1v5l3 2" /></svg>
                         <span class="resident-sidebar__label">Riwayat Surat</span>
+                    </a>
+                    <a class="resident-sidebar__item @(currentAction == "SapaPakRt" ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="SapaPakRt" aria-current="@(currentAction == "SapaPakRt" ? "page" : null)" title="Sapa Pak RT">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11a8 8 0 0 1-8 8H7l-4 3V11a9 9 0 0 1 18 0Z" /><path d="M7 10h10M7 14h6" /></svg>
+                        <span class="resident-sidebar__label">Sapa Pak RT</span>
                     </a>
                     <a class="resident-sidebar__item @(appointmentActive ? "is-active" : string.Empty)" asp-controller="Warga" asp-action="JanjiTemu" aria-current="@(appointmentActive ? "page" : null)" title="Janji Temu">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16m-11 4h2v2H9z" /></svg>
@@ -96,5 +101,6 @@
     </dialog>
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     <script src="~/js/account-tools.js" asp-append-version="true" defer></script>
+    @if (currentAction == "SapaPakRt") { <script src="~/js/sapa-chat.js" asp-append-version="true" defer></script> }
 </body>
 </html>

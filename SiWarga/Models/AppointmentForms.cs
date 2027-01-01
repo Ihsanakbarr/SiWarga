@@ -5,7 +5,7 @@ namespace SiWarga.Models;
 
 public sealed class AppointmentForm
 {
-    [Required(ErrorMessage = "Tuliskan pertanyaan atau keperluan Anda.")]
+    [Required(ErrorMessage = "Tuliskan keperluan pertemuan.")]
     public string Purpose { get; set; } = "";
     [Required(ErrorMessage = "Pilih tanggal pertemuan.")]
     public DateOnly? Date { get; set; }

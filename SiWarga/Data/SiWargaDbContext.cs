@@ -5,6 +5,9 @@ namespace SiWarga.Data;
 
 public sealed class SiWargaDbContext(DbContextOptions<SiWargaDbContext> options) : DbContext(options)
 {
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<ChatRead> ChatReads => Set<ChatRead>();
     public DbSet<LetterIssue> LetterIssues => Set<LetterIssue>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<AppNotification> Notifications => Set<AppNotification>();
@@ -33,6 +36,7 @@ public sealed class SiWargaDbContext(DbContextOptions<SiWargaDbContext> options)
         InventoryMapping.Configure(modelBuilder);
         ExperienceMapping.Configure(modelBuilder);
         LetterIssueMapping.Configure(modelBuilder);
+        ChatMapping.Configure(modelBuilder);
         modelBuilder.Entity<LetterType>(item =>
         {
             item.ToTable("jenis_surat");
